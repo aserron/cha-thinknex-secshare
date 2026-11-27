@@ -2,6 +2,10 @@
 
 Propuesta técnica y prototipo ejecutable para compartir documentos obtenidos desde el sistema existente de ThinkNex hacia terceros externos autorizados (y usuarios internos) a través de correo electrónico (`EMAIL`) o enlace seguro (`SECURE_LINK`), aplicando expiración inicial de 48 horas, verificación de destinatario por código OTP de un solo uso y registro inmutable de auditoría (**quién**, **cuándo** y **por qué medio**).
 
+## Video de Presentación para el Equipo Evaluador
+
+- **Recorrido guiado de la propuesta y demostración en vivo (Loom)**: [https://www.loom.com/share/b37f35cfd59d40bea8d904a9ed724c7b](https://www.loom.com/share/b37f35cfd59d40bea8d904a9ed724c7b)
+
 ---
 
 ## Mapa de Navegación para el Equipo Evaluador
@@ -10,6 +14,7 @@ Todos los entregables solicitados en la prueba técnica están organizados para 
 
 | Entregable Solicitado | Documento / Recurso Principal | Contenido Clave |
 | :--- | :--- | :--- |
+| **Video de Presentación (Loom)** | [Ver demostración en Loom](https://www.loom.com/share/b37f35cfd59d40bea8d904a9ed724c7b) | Explicación ejecutiva del diseño, decisiones de arquitectura y prueba funcional del prototipo. |
 | **Desglose de Premisa y Casos de Uso** | [`docs/01-requerimientos-y-casos-de-uso.md`](docs/01-requerimientos-y-casos-de-uso.md) | Descomposición en requerimientos explícitos (`REQ-EXP`) e implícitos (`REQ-IMP`), catálogo `UC-01` a `UC-14` y diagramas de flujo. |
 | **1. Análisis** | [`docs/02-analisis.md`](docs/02-analisis.md) | Necesidad de negocio, preguntas y respuestas textuales con contraparte de ThinkNex, supuestos justificados (`SUP-01..06`), riesgos y alcance MoSCoW. |
 | **2. Diseño** | [`docs/03-diseno.md`](docs/03-diseno.md) y [`docs/adr/`](docs/adr/README.md) | Arquitectura de dos contenedores, contrato REST simulado, trazabilidad de endpoints, secuencias y decisiones `ADR-001` a `ADR-005`. |
