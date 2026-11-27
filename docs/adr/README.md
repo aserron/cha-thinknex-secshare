@@ -17,6 +17,6 @@ Este directorio reúne las decisiones de arquitectura y los supuestos técnicos 
 1. **`SUP-01` (Canal correo entrega enlace y no adjunto)**: documentado y justificado en [ADR-001](ADR-001-enlaces-capacidad-y-otp.md).
 2. **`SUP-02` (Verificación de externo autorizado vía OTP al correo)**: documentado en [ADR-001](ADR-001-enlaces-capacidad-y-otp.md).
 3. **`SUP-03` (Identidad interna autenticada sin OAuth2 en prototipo)**: documentado en [ADR-003](ADR-003-autenticacion-operadores-http-basic.md).
-4. **`SUP-04` (Streaming desde API origen sin copiar documentos)**: documentado en [ADR-002](ADR-002-integracion-sistema-documental-dos-contenedores.md).
+4. **`SUP-04` (Obtención bajo demanda desde API origen sin copiar documentos)**: documentado en [ADR-002](ADR-002-integracion-sistema-documental-dos-contenedores.md).
 5. **`SUP-05` (Estandarización temporal en UTC ISO-8601)**: aplicado de forma transversal en `shares`, `audit_events` y `simulated_emails`.
 6. **`SUP-06` (Bandeja de correo simulada controlada por `ENABLE_DEV_OUTBOX`)**: documentado en [ADR-005](ADR-005-interfaz-minima-y-bandeja-correo-simulada.md).

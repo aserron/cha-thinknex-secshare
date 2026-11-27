@@ -14,7 +14,7 @@ La contraparte de ThinkNex indicó que los documentos provienen de un "sistema e
    - *Descartada*: oculta la frontera de red real (serialización HTTP, latencia, manejo de timeouts, códigos `404`/`502` y autenticación entre servicios).
 2. **Copiar cada documento compartido a un almacenamiento propio de `secureshare-api`**:
    - *Descartada*: duplica datos potencialmente confidenciales, encarece almacenamiento y genera problemas de sincronización con el sistema origen.
-3. **Servicio HTTP independiente (`mock-upstream-dms`) en `docker-compose.yml` reutilizando el mismo `Dockerfile`, consumido por streaming**:
+3. **Servicio HTTP independiente (`mock-upstream-dms`) en `docker-compose.yml` reutilizando el mismo `Dockerfile`, consumido bajo demanda por HTTP**:
    - *Seleccionada*: demuestra una integración REST real por red sin añadir complejidad de construcción (una sola imagen Docker para ambos contenedores).
 
 ## Decisión

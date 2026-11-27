@@ -5,7 +5,7 @@
 De acuerdo con la pauta (*"Código ejecutable de un flujo relevante, seleccionado y justificado por el postulante"*), el prototipo implementa el **corte vertical completo de compartición segura y trazabilidad de extremo a extremo** (`UC-01` a `UC-14`):
 
 1. **Consulta al sistema documental existente por `document_id`** (`mock-upstream-dms`) y **emisión de enlace con vigencia de 48h** por `EMAIL` o `SECURE_LINK` registrando quién, cuándo y por qué medio se compartió (`UC-01`, `UC-02`).
-2. **Verificación de posesión del correo autorizado mediante OTP de un solo uso** y **descarga por streaming** sin duplicar almacenamiento (`UC-05`, `UC-06`, `UC-07`).
+2. **Verificación de posesión del correo autorizado mediante OTP de un solo uso** y **descarga vía pasarela al sistema origen** sin duplicar almacenamiento (`UC-05`, `UC-06`, `UC-07`).
 3. **Revocación anticipada, bloqueo de abusos/expiración y consulta filtrada sobre auditoría inmutable** (`UC-03`, `UC-04`, `UC-08`, `UC-09`).
 
 **Por qué se seleccionó este flujo frente a otros módulos periféricos**:
@@ -109,7 +109,7 @@ Definidas exclusivamente en `.env.example` y `docker-compose.yml` para evaluaci�
 
 Documentadas en detalle en [`docs/adr/`](adr/README.md):
 - **Enlaces de capacidad + OTP de uso único ([ADR-001](adr/ADR-001-enlaces-capacidad-y-otp.md))**: asegura expiración efectiva de 48 horas y revocación incluso cuando se comparte por correo electrónico, evitando que un adjunto pierda control al salir de la organización.
-- **Streaming desde API REST origen sin duplicar archivos ([ADR-002](adr/ADR-002-integracion-sistema-documental-dos-contenedores.md))**: mantiene una única fuente de verdad documental.
+- **Pasarela bajo demanda hacia la API REST origen sin duplicar archivos ([ADR-002](adr/ADR-002-integracion-sistema-documental-dos-contenedores.md))**: mantiene una única fuente de verdad documental.
 - **Atribución autenticada proporcional ([ADR-003](adr/ADR-003-autenticacion-operadores-http-basic.md))**: garantiza veracidad en "quién realizó la acción" sin añadir infraestructura OAuth2 fuera del alcance del desafío.
 - **Inmutabilidad relacional ([ADR-004](adr/ADR-004-auditoria-inmutable-append-only.md))**: triggers SQLite impiden ediciones o eliminaciones en `audit_events`.
 - **Simulación aislada de correo ([ADR-005](adr/ADR-005-interfaz-minima-y-bandeja-correo-simulada.md))**: `ENABLE_DEV_OUTBOX=true` permite evaluar el flujo OTP sin cuentas SMTP externas y se apaga (`false`) fuera de desarrollo.

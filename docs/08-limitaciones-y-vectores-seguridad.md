@@ -17,6 +17,8 @@ Por criterio de proporcionalidad, el prototipo acota su implementación al flujo
 | `LIM-07` | Integridad de auditoría | Triggers SQLite vulnerables ante un atacante con permisos OS sobre el archivo `.db` | Media | PostgreSQL con rol sin permisos `UPDATE`/`DELETE`/`DROP` y envío en tiempo real a SIEM/WORM. |
 | `LIM-08` | Disponibilidad (DoS) | Carga completa de documentos en RAM y escritor único SQLite | Media | Streaming por fragmentos (`aiter_bytes`), límite de tamaño máximo y pool PostgreSQL. |
 | `LIM-09` | Fuga post-descarga | Redistribución externa del archivo una vez descargado por el destinatario | Media | Marcas de agua dinámicas por destinatario/fecha o visor controlado según sensibilidad. |
+| `LIM-10` | Concurrencia / Fuerza bruta | Actualizaciones perdidas en `otp_attempts` y `access_count` (lectura-modificación-escritura en Python) | Media | `UPDATE ... SET x = x + 1 WHERE ... RETURNING` atómico o bloqueo de fila (`SELECT ... FOR UPDATE` en PostgreSQL). |
+| `LIM-11` | Disponibilidad / Auditoría | Inundación de `audit_events` con `ACCESS_DENIED` anónimos en tabla *append-only* | Media | *Rate limiting* por IP en `/api/v1/public/*` y agregación de rechazos repetidos por ventana temporal. |
 
 ---
 
@@ -31,7 +33,8 @@ Por criterio de proporcionalidad, el prototipo acota su implementación al flujo
 ### `LIM-02`: Exposición de Códigos OTP en la Bandeja Simulada (`ENABLE_DEV_OUTBOX`)
 - **Comportamiento actual**: en `.env.example` y `docker-compose.yml` se define `ENABLE_DEV_OUTBOX=true`, habilitando `GET /api/v1/dev/outbox` sin autenticación para que el evaluador inspeccione correos y códigos OTP desde el navegador.
 - **Vector de abuso**: en cualquier entorno donde esta bandera esté activa, quien conozca el enlace `/s/{token}` puede solicitar un OTP y leerlo en `/api/v1/dev/outbox`, anulando en la práctica la barrera de posesión de correo electrónico (suplantación del destinatario externo).
-- **Mitigación ya incorporada y paso a producción**: en el código (`src/secureshare/config.py`), el valor por defecto seguro es `enable_dev_outbox: bool = False`. En producción el despliegue debe bloquear por validación de arranque (`APP_ENV=production`) la activación de esta bandera y retirar el router `dev_outbox`.
+- **Mitigación ya incorporada**: en el código (`src/secureshare/config.py`), el valor por defecto seguro es `enable_dev_outbox: bool = False`; solo `.env.example` y `docker-compose.yml` lo activan para la evaluación.
+- **Pendiente para producción**: `APP_ENV` se declara en la configuración pero **aún no se utiliza** en el código. Antes de producción debe añadirse una validación de arranque que rechace `ENABLE_DEV_OUTBOX=true` cuando `APP_ENV != development`, y retirarse el router `dev_outbox`.
 
 ### `LIM-03`: Riesgos de Suplantación de Correo (*Email Spoofing*) e Interceptación en Tránsito
 - **Comportamiento actual**: los correos no salen a Internet sino a `simulated_emails`.
@@ -69,10 +72,21 @@ Por criterio de proporcionalidad, el prototipo acota su implementación al flujo
 - **Corrección para producción**: base de datos gestionada externa (PostgreSQL) donde la cuenta de la aplicación carezca de permisos DDL y solo posea `INSERT, SELECT` sobre `audit_events`, complementado con replicación inmediata (*log shipping*) hacia un repositorio inmutable externo (SIEM / S3 Object Lock en modo *Compliance*).
 
 ### `LIM-08`: Consumo de Memoria en Descargas y Concurrencia de Escritura en SQLite
-- **Comportamiento actual**: `UpstreamDocumentClient.fetch_document_bytes()` recibe el cuerpo completo del archivo en memoria antes de responder al destinatario, y SQLite serializa las transacciones de escritura en un único archivo local.
+- **Comportamiento actual**: el servicio no persiste copias del documento (pasarela directa desde el sistema origen), pero **no hay streaming por bloques**: `UpstreamDocumentClient.fetch_document_bytes()` recibe el cuerpo completo del archivo en memoria antes de responder al destinatario, sin límite de tamaño. SQLite, además, serializa las transacciones de escritura en un único archivo local.
 - **Vector de abuso**: compartir y descargar de forma concurrente archivos de cientos de megabytes agotaría la memoria RAM del contenedor (*Out-Of-Memory*), y ráfagas altas de escritura generarían contención `SQLITE_BUSY` ni permitirían escalar horizontalmente a múltiples réplicas sin estado.
 - **Corrección para producción**: transmisión asíncrona por bloques (`StreamingResponse` con generador `aiter_bytes(chunk_size=65536)`), cota máxima de tamaño permitida y migración de estado a PostgreSQL.
 
 ### `LIM-09`: Ausencia de Control sobre Copias Locales Post-Descarga
 - **Limitación inherente**: una vez que el destinatario externo autorizado descarga el archivo legítimamente dentro de las 48 horas, el control criptográfico del enlace no impide que reenvíe el archivo descargado por fuera de la plataforma.
 - **Mitigación complementaria futura**: estampar marcas de agua dinámicas con el correo del receptor, `share_id` y marca UTC en documentos PDF/imagen para disuadir filtraciones y atribuir el origen en caso de divulgación no autorizada.
+
+
+### `LIM-10`: Actualizaciones Perdidas en Contadores (`otp_attempts`, `access_count`)
+- **Comportamiento actual**: `verify-otp` lee `Share.otp_attempts`, lo incrementa en Python y lo persiste; la descarga hace lo mismo con `access_count` en una sesión distinta a la de autorización. FastAPI ejecuta los endpoints síncronos en un *threadpool*, por lo que hay concurrencia real incluso con un único proceso.
+- **Vector de abuso**: un atacante con el enlace puede enviar N verificaciones OTP en paralelo; todas leen `otp_attempts = 0` antes de que alguna confirme, superando el tope de 5 intentos por código y amplificando `LIM-05`. En descargas simultáneas, `access_count` puede quedar por debajo del número real (los eventos `DOCUMENT_ACCESSED` en `audit_events` sí quedan completos, por lo que la auditoría no pierde registros).
+- **Corrección para producción**: incremento atómico en base de datos (`UPDATE shares SET otp_attempts = otp_attempts + 1 WHERE id = :id AND otp_attempts < :max RETURNING otp_attempts`) evaluando el resultado antes de comparar el OTP, o bloqueo de fila (`SELECT ... FOR UPDATE`) tras migrar a PostgreSQL.
+
+### `LIM-11`: Inundación de la Auditoría por Rechazos Anónimos
+- **Comportamiento actual**: cada token inválido, enlace revocado/expirado o grant ausente genera un evento `ACCESS_DENIED` (o `OTP_FAILED`) confirmado en `audit_events`, sin autenticación previa ni *rate limiting*.
+- **Vector de abuso**: un cliente anónimo puede generar millones de filas con tokens aleatorios contra `/api/v1/public/shares/{token}`. Como la tabla es *append-only* por diseño (`LIM-07`), no es posible depurarlas desde la aplicación: crece el archivo SQLite, se degradan las consultas de `/api/v1/audit` y los eventos legítimos quedan enterrados entre el ruido.
+- **Corrección para producción**: *rate limiting* por IP en API Gateway/WAF o en la aplicación (p. ej. `slowapi`) para `/api/v1/public/*`, agregación de rechazos repetidos (un evento con contador por IP y ventana de tiempo) y política de retención/archivado en el SIEM externo.

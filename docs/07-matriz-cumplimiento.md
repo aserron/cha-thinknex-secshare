@@ -70,7 +70,7 @@ Este documento verifica de forma individual el cumplimiento de cada sección del
 | `UC-04` | Consultar historial de auditoría con filtros | `routers/internal.py` (`query_audit_events`) | `test_uc04_audit_filtering` |
 | `UC-05` | Validar enlace público y solicitar OTP | `routers/public.py` (`inspect_public_share`, `request_share_otp`) | `test_uc05_uc06_uc07_single_use_otp_and_authorized_download` |
 | `UC-06` | Verificar OTP de uso único y emitir grant | `routers/public.py` (`verify_share_otp`) | `test_uc05_uc06_uc07_single_use_otp_and_authorized_download` |
-| `UC-07` | Descargar documento autorizado por streaming | `routers/public.py` (`download_shared_document`) | `test_uc05_uc06_uc07_single_use_otp_and_authorized_download` |
+| `UC-07` | Descargar documento autorizado vía pasarela al sistema origen (sin copia persistente; en memoria, ver `LIM-08`) | `routers/public.py` (`download_shared_document`) | `test_uc05_uc06_uc07_single_use_otp_and_authorized_download` |
 | `UC-08` | Bloquear y auditar rechazos/intentos fallidos | `routers/public.py` + `audit.py` | `test_uc08_audit_invalid_token_expired_share_bad_grant_and_otp_lockout` |
 | `UC-09` | Manejar `404` o caída del sistema origen | `upstream_client.py` + `routers/internal.py` + `routers/public.py` | `test_uc09_missing_document_and_upstream_outage_are_sanitized_and_audited` |
 | `UC-10`..`14` | Flujos en interfaz mínima y *Mock Email* | `main.py` + `routers/dev_outbox.py` + `static/index.html` | `test_uc10_to_uc14_ui_routes_and_dev_outbox_flag` |

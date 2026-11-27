@@ -59,7 +59,7 @@ flowchart LR
 | `email_service.py` | Genera y persiste correos simulados (`SHARE_INVITATION` y `OTP_CODE`) para su inspección autónoma cuando `ENABLE_DEV_OUTBOX=true`. |
 | `upstream_client.py` | Consume `mock-upstream-dms` con timeouts acotados, traduciendo respuestas `404` y fallos de red/5xx en excepciones tipadas sin filtrar detalles internos. |
 | `routers/internal.py` | Expone operaciones autenticadas para operadores: consulta documental, creación de shares, listado, revocación y consulta filtrada de auditoría (`UC-01` a `UC-04`). |
-| `routers/public.py` | Expone el ciclo público del destinatario: estado del enlace, solicitud de OTP, verificación de OTP y descarga por streaming (`UC-05` a `UC-08`). |
+| `routers/public.py` | Expone el ciclo público del destinatario: estado del enlace, solicitud de OTP, verificación de OTP y descarga vía pasarela al sistema origen, sin copia persistente (`UC-05` a `UC-08`). |
 | `routers/dev_outbox.py` | Expone `GET /api/v1/dev/outbox` únicamente si `ENABLE_DEV_OUTBOX=true` (`UC-12`). |
 | `static/index.html` | Interfaz HTML5 semántica sin dependencias externas para ejecutar en navegador los flujos de operador, *Mock Email* y destinatario (`UC-10` a `UC-14`). |
 | `upstream_mock/app.py` | Simulación desacoplada de la API REST del sistema existente protegida con `X-Upstream-Api-Key`. |
