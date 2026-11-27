@@ -76,7 +76,10 @@ def create_upstream_app(
         x_upstream_api_key: Annotated[str | None, Header()] = None,
     ) -> None:
         expected = resolve_api_key()
-        if not x_upstream_api_key or not secrets.compare_digest(x_upstream_api_key, expected):
+        if not x_upstream_api_key or not secrets.compare_digest(
+            x_upstream_api_key.encode("utf-8"),
+            expected.encode("utf-8"),
+        ):
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Invalid upstream credentials",

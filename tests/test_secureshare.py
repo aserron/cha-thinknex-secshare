@@ -15,6 +15,11 @@ from sqlmodel import Session, select
 from secureshare.config import Settings
 from secureshare.main import create_app
 from secureshare.models import Share, utc_now
+from secureshare.security import (
+    issue_download_grant,
+    verify_basic_credentials,
+    verify_download_grant,
+)
 from secureshare.upstream_client import UpstreamDocumentClient
 
 
@@ -294,6 +299,12 @@ def test_uc08_audit_invalid_token_expired_share_bad_grant_and_otp_lockout(
     no_grant = client.get(f"/api/v1/public/shares/{token}/download")
     assert no_grant.status_code == 401
 
+    non_ascii_grant = client.get(
+        f"/api/v1/public/shares/{token}/download",
+        headers={b"Authorization": b"Bearer x.\xe9t\xe9"},
+    )
+    assert non_ascii_grant.status_code == 401
+
     client.post(f"/api/v1/public/shares/{token}/request-otp")
     for attempt in range(1, 6):
         wrong = client.post(
@@ -452,3 +463,21 @@ def test_async_handlers_do_not_inject_sync_session_and_handle_concurrent_request
             assert all(r.status_code == 201 for r in responses)
 
     asyncio.run(_exercise_concurrent_shares())
+
+
+def test_non_ascii_credentials_are_rejected_without_server_error() -> None:
+    from fastapi.security import HTTPBasicCredentials
+
+    pepper = "test-pepper-0123456789"
+    grant, _ = issue_download_grant(pepper, "share-1", "a@b.cl", ttl_minutes=5)
+    assert verify_download_grant(pepper, grant, "share-1") == "a@b.cl"
+
+    encoded, _sig = grant.split(".", 1)
+    assert verify_download_grant(pepper, f"{encoded}.\u00e9\u00e9", "share-1") is None
+    assert verify_download_grant(pepper, "x.\u00e9t\u00e9", "share-1") is None
+
+    accounts = {"ana@thinknex.test": "contrase\u00f1a"}
+    ok = HTTPBasicCredentials(username="ana@thinknex.test", password="contrase\u00f1a")
+    bad = HTTPBasicCredentials(username="ana@thinknex.test", password="wrong")
+    assert verify_basic_credentials(ok, accounts) == "ana@thinknex.test"
+    assert verify_basic_credentials(bad, accounts) is None

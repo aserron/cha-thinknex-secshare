@@ -74,7 +74,9 @@ def verify_download_grant(
         f"download-grant:{encoded}".encode(),
         hashlib.sha256,
     ).hexdigest()
-    if not hmac.compare_digest(provided_sig, expected_sig):
+    # Compare as bytes: compare_digest raises TypeError on non-ASCII str, and Starlette
+    # decodes headers as latin-1, so a crafted Bearer value would otherwise yield a 500.
+    if not hmac.compare_digest(provided_sig.encode("utf-8"), expected_sig.encode("utf-8")):
         return None
 
     padding = "=" * (-len(encoded) % 4)
@@ -107,9 +109,11 @@ def verify_basic_credentials(
 ) -> str | None:
     candidate_user = credentials.username.strip().lower()
     expected_password = accounts.get(candidate_user)
+    provided = credentials.password.encode("utf-8")
     if expected_password is None:
-        secrets.compare_digest(credentials.password, "dummy-constant-time-guard")
+        secrets.compare_digest(provided, b"dummy-constant-time-guard")
         return None
-    if not secrets.compare_digest(credentials.password, expected_password):
+    # Bytes comparison also tolerates non-ASCII passwords configured in INTERNAL_USERS.
+    if not secrets.compare_digest(provided, expected_password.encode("utf-8")):
         return None
     return candidate_user
