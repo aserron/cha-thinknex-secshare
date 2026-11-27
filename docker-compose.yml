@@ -1,0 +1,44 @@
+services:
+  mock-upstream-dms:
+    build: .
+    command: ["uvicorn", "secureshare.upstream_mock.app:app", "--host", "0.0.0.0", "--port", "8001"]
+    environment:
+      PORT: "8001"
+      HEALTH_PATH: "/health"
+      UPSTREAM_API_KEY: "${UPSTREAM_API_KEY:-fictitious-upstream-dev-key-not-secret}"
+      SEED_DOCS_DIR: "/app/seed_docs"
+    expose:
+      - "8001"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/health', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  secureshare-api:
+    build: .
+    depends_on:
+      mock-upstream-dms:
+        condition: service_healthy
+    ports:
+      - "${API_PORT:-8000}:8000"
+    environment:
+      PORT: "8000"
+      HEALTH_PATH: "/api/v1/health"
+      APP_ENV: "${APP_ENV:-development}"
+      DATABASE_URL: "sqlite:////app/data/secureshare.db"
+      PUBLIC_BASE_URL: "${PUBLIC_BASE_URL:-http://localhost:8000}"
+      UPSTREAM_API_BASE_URL: "http://mock-upstream-dms:8001"
+      UPSTREAM_API_KEY: "${UPSTREAM_API_KEY:-fictitious-upstream-dev-key-not-secret}"
+      TOKEN_PEPPER: "${TOKEN_PEPPER:-fictitious-token-pepper-dev-only-replace-in-prod}"
+      SHARE_TTL_HOURS: "${SHARE_TTL_HOURS:-48}"
+      OTP_TTL_MINUTES: "${OTP_TTL_MINUTES:-10}"
+      OTP_MAX_ATTEMPTS: "${OTP_MAX_ATTEMPTS:-5}"
+      DOWNLOAD_GRANT_TTL_MINUTES: "${DOWNLOAD_GRANT_TTL_MINUTES:-15}"
+      INTERNAL_USERS: "${INTERNAL_USERS:-ana.morales@thinknex.test:demo-ana-2026,carlos.silva@thinknex.test:demo-carlos-2026}"
+      ENABLE_DEV_OUTBOX: "${ENABLE_DEV_OUTBOX:-true}"
+    volumes:
+      - secureshare_data:/app/data
+
+volumes:
+  secureshare_data:

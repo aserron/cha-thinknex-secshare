@@ -1,0 +1,38 @@
+# Python & Packaging
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+
+# Test & Lint Caches
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Local SQLite Runtime Data
+data/*.db
+data/*.db-shm
+data/*.db-wal
+*.sqlite3
+*.sqlite3-*
+
+# Environment & Secrets (keep template)
+.env
+.env.*
+!.env.example
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Unrelated Workspace Scratch Notes
+agy-models-guide.md
+docs/agy-models-guide.md
