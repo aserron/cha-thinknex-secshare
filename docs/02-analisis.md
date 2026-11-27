@@ -11,12 +11,12 @@ ThinkNex dispone actualmente de un sistema interno que provee documentos requeri
 
 ## 2. Levantamiento con Contraparte de Negocio
 
-Siguiendo las instrucciones de la evaluación, se realizaron cinco consultas de descubrimiento a la contraparte de negocio vía WhatsApp (`+56 9 9975 7246`). A continuación se documentan las preguntas formuladas y las respuestas recibidas el `2026-11-26`:
+Siguiendo las instrucciones de la evaluación, se realizaron consultas de descubrimiento a la contraparte de negocio de ThinkNex. A continuación se documentan las preguntas formuladas y las respuestas recibidas el `2026-11-26`:
 
 | # | Consulta realizada | Respuesta de ThinkNex | Impacto directo en la solución |
 | :--- | :--- | :--- | :--- |
 | 1 | **Destinatarios**: ¿Los documentos se comparten solo con usuarios internos de la organización, con terceros externos (clientes/proveedores sin cuenta), o ambos? | `con externos autorizados` | No se exige cuenta corporativa al receptor; se autoriza por correo electrónico y se verifica posesión de esa casilla mediante OTP antes de descargar (soportando por extensión cualquier correo interno o externo). |
-| 2 | **Medios de envío**: ¿Cuáles son los canales principales a contemplar (enlaces con expiración, correo, WhatsApp/Slack, API, etc.)? | `correo electronico o link seguro` | Se acotan los canales a `EMAIL` y `SECURE_LINK`, descartando adaptadores no requeridos (WhatsApp, Slack, SMS). |
+| 2 | **Medios de envío**: ¿Cuáles son los canales principales a contemplar para compartir los documentos (correo electrónico, enlaces con expiración, etc.)? | `correo electronico o link seguro` | Se habilitan exclusivamente los canales `EMAIL` y `SECURE_LINK`, descartando cualquier otro canal no requerido. |
 | 3 | **Controles y seguridad**: ¿Requieren expiración de enlaces, límite de usos/descargas, revocación o algún tipo de validación extra al abrir el documento? | `48 horas inicialmente` | Todo share nace con `TTL = 48 horas` por defecto, complementado con revocación manual anticipada y verificación OTP. |
 | 4 | **Origen y sensibilidad**: ¿Los archivos ya viven en algún repositorio/storage y manejan información sensible o confidencial? | `sistema existente con API rest por identificador de documento (no existe el contrato, por lo que se puede simular el que sea)` | Se diseña un contrato HTTP REST limpio por `document_id` en un servicio simulado independiente (`mock-upstream-dms`) y se transmite el contenido bajo demanda sin duplicar almacenamiento. |
 | 5 | **Auditoría**: ¿Hay algún requisito particular de retención o formato de consulta/exportación para el historial de quién, cuándo y por qué medio se compartió? | `si, existe auditoria de quien, cuando y por que medio se compartio el documento` | Se implementa un registro *append-only* consultable con filtros por documento, actor, medio, acción y rango de fechas. |
@@ -71,6 +71,6 @@ Para cumplir con la instrucción de entregar una solución proporcional, se defi
 - Control de tasas (*rate limiting*) distribuido por IP y destinatario en el API Gateway.
 
 ### Won't Have en esta Iteración (Excluido Deliberadamente por Proporcionalidad)
-- Canales no solicitados por negocio (WhatsApp, Slack, SMS).
+- Canales adicionales distintos de correo electrónico (`EMAIL`) y enlace seguro (`SECURE_LINK`).
 - Almacenamiento duplicado de archivos o carga directa de documentos (el negocio ya posee su sistema origen).
 - Motores de búsqueda semántica/IA sobre documentos o portales SPA complejos no requeridos para resolver la compartición segura y auditada.
