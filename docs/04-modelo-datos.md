@@ -2,7 +2,7 @@
 
 ## 1. Diagrama Entidad-Relación
 
-El modelo relacional en SQLite (`WAL`) está compuesto exclusivamente por las tres tablas necesarias para satisfacer los flujos de compartición controlada, simulación de correo y auditoría inmutable:
+El modelo relacional en SQLite (`WAL`) está compuesto exclusivamente por las tres tablas necesarias para satisfacer los flujos de compartición controlada, simulación de correo y auditoría inmutable. La identidad de los operadores internos (`created_by`, `revoked_by`, `actor_id`) se referencia por su identificador autenticado sin duplicar una tabla de usuarios corporativos dentro del servicio (ver [ADR-003](adr/ADR-003-autenticacion-operadores-http-basic.md)):
 
 ```mermaid
 erDiagram

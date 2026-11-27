@@ -5,7 +5,7 @@
 La solución implementa una arquitectura de dos servicios HTTP contenerizados a partir de una misma imagen base (`Dockerfile`), comunicados por red interna en Docker Compose:
 
 1. **`secureshare-api` (puerto `8000`)**: servicio principal responsable de autenticar operadores internos, emitir enlaces seguros con expiración de 48 horas por los medios `EMAIL` o `SECURE_LINK`, verificar a los destinatarios mediante códigos OTP de un solo uso, retransmitir documentos autorizados, registrar la auditoría inmutable en SQLite (`WAL`) y servir la interfaz HTML mínima de evaluación.
-2. **`mock-upstream-dms` (puerto interno `8001`)**: servicio independiente que simula el sistema documental existente de ThinkNex mediante una API REST consultable por `document_id`, precargada con tres documentos iniciales de libre distribución.
+2. **`mock-upstream-dms` (puerto interno `8001`)**: servicio independiente que simula el sistema documental existente de ThinkNex mediante una API REST consultable por `document_id`, precargada con siete documentos iniciales de dominio público y libre distribución (`DOC-001` a `DOC-007`).
 
 ```mermaid
 flowchart LR

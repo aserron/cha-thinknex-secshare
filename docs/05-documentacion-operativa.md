@@ -1,5 +1,19 @@
 # Entregable 5: Documentación Operativa, Decisiones y Pendientes
 
+## 0. Selección y Justificación del Flujo Implementado en el Prototipo (Entregable 4)
+
+De acuerdo con la pauta (*"Código ejecutable de un flujo relevante, seleccionado y justificado por el postulante"*), el prototipo implementa el **corte vertical completo de compartición segura y trazabilidad de extremo a extremo** (`UC-01` a `UC-14`):
+
+1. **Consulta al sistema documental existente por `document_id`** (`mock-upstream-dms`) y **emisión de enlace con vigencia de 48h** por `EMAIL` o `SECURE_LINK` registrando quién, cuándo y por qué medio se compartió (`UC-01`, `UC-02`).
+2. **Verificación de posesión del correo autorizado mediante OTP de un solo uso** y **descarga por streaming** sin duplicar almacenamiento (`UC-05`, `UC-06`, `UC-07`).
+3. **Revocación anticipada, bloqueo de abusos/expiración y consulta filtrada sobre auditoría inmutable** (`UC-03`, `UC-04`, `UC-08`, `UC-09`).
+
+**Por qué se seleccionó este flujo frente a otros módulos periféricos**:
+- Cubre de principio a fin el riesgo principal de negocio (evitar pérdida de control sobre documentos compartidos con externos y asegurar evidencia no alterable de envío, acceso y rechazo).
+- Excluye deliberadamente componentes comoditizados que no aportan validación arquitectónica al problema central (ABM de usuarios internos, portales de carga de archivos que duplicarían al sistema existente o integraciones SMTP comerciales con credenciales externas).
+
+---
+
 ## 1. Requisitos de Ejecución
 
 - **Opción recomendada (Contenedores)**: Docker Engine y Docker Compose (`docker compose version`). No requiere instalar Python ni configurar archivos `.env` adicionales para la demostración inicial.
