@@ -1,0 +1,956 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ThinkNex SecureShare - Consola de Evaluación</title>
+  <style>
+    :root {
+      --bg: #f6f8fa;
+      --surface: #ffffff;
+      --surface-alt: #eef2f6;
+      --text: #0f172a;
+      --muted: #334155;
+      --border: #64748b;
+      --border-light: #cbd5e1;
+      --primary: #0b4f6c;
+      --primary-hover: #083b52;
+      --danger: #991b1b;
+      --ok-bg: #ecfdf5;
+      --ok-text: #065f46;
+      --err-bg: #fef2f2;
+      --err-text: #991b1b;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.5;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    a[href], button, summary, select, label[for], input[type="radio"] {
+      cursor: pointer;
+    }
+    button:disabled, input:disabled {
+      cursor: not-allowed;
+      opacity: 0.65;
+    }
+
+    :focus-visible {
+      outline: 3px solid #0b57d0;
+      outline-offset: 2px;
+    }
+
+    header, main, footer {
+      max-inline-size: 74rem;
+      margin-inline: auto;
+      padding-inline: 1rem;
+    }
+
+    header {
+      padding-block: 1.25rem 0.75rem;
+      border-block-end: 1px solid var(--border-light);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    h1 { margin: 0; font-size: 1.4rem; }
+    h2 { margin-block: 0 0.75rem; font-size: 1.15rem; }
+    h3 { margin-block: 1rem 0.5rem; font-size: 1rem; }
+
+    nav ul {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
+
+    nav a {
+      color: var(--primary);
+      font-weight: 600;
+      text-decoration: underline;
+      padding: 0.5rem 0.25rem;
+      display: inline-block;
+    }
+
+    main {
+      padding-block: 1.25rem 2rem;
+      display: grid;
+      gap: 1.25rem;
+    }
+
+    section {
+      background: var(--surface);
+      border: 1px solid var(--border-light);
+      border-radius: 6px;
+      padding: 1.15rem;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+      gap: 1rem;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 0.25rem;
+      margin-block-end: 1rem;
+    }
+
+    label, legend {
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .hint {
+      margin: 0;
+      font-size: 0.875rem;
+      color: var(--muted);
+    }
+
+    input[type="text"],
+    input[type="email"],
+    input[type="password"],
+    select {
+      font: inherit;
+      font-size: max(1rem, 1em);
+      min-block-size: 48px;
+      padding: 0.55rem 0.75rem;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      background: var(--surface);
+      color: var(--text);
+    }
+
+    input:user-invalid {
+      border-color: var(--danger);
+      background: var(--err-bg);
+    }
+
+    fieldset {
+      border: 1px solid var(--border-light);
+      border-radius: 4px;
+      padding: 0.65rem 0.85rem;
+      margin-block: 0 1rem;
+    }
+
+    .radio-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      align-items: center;
+      margin-block-start: 0.35rem;
+    }
+
+    .radio-option {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      min-block-size: 44px;
+    }
+
+    button {
+      font: inherit;
+      font-size: max(1rem, 1em);
+      font-weight: 600;
+      min-block-size: 48px;
+      min-inline-size: 48px;
+      padding: 0.55rem 1rem;
+      border-radius: 4px;
+      border: 1px solid transparent;
+      background: var(--primary);
+      color: #ffffff;
+    }
+    button:hover:not(:disabled) { background: var(--primary-hover); }
+    button.secondary {
+      background: var(--surface-alt);
+      color: var(--text);
+      border-color: var(--border);
+    }
+    button.danger {
+      background: var(--danger);
+      color: #ffffff;
+    }
+
+    .actions-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.65rem;
+      align-items: center;
+    }
+
+    .status-banner {
+      padding: 0.75rem;
+      border-radius: 4px;
+      margin-block: 0.75rem;
+      border: 1px solid var(--border-light);
+      background: var(--surface-alt);
+    }
+    .status-banner[data-state="ok"] {
+      background: var(--ok-bg);
+      color: var(--ok-text);
+      border-color: #10b981;
+    }
+    .status-banner[data-state="error"] {
+      background: var(--err-bg);
+      color: var(--err-text);
+      border-color: #ef4444;
+    }
+
+    #otp-input {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 1.25rem;
+      letter-spacing: 0.3em;
+      max-inline-size: 14rem;
+    }
+
+    .copy {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .tip {
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--ok-text);
+      opacity: 1;
+      transition: opacity 0.15s;
+    }
+
+    .code-box {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.9rem;
+      background: var(--surface-alt);
+      padding: 0.6rem 0.75rem;
+      border-radius: 4px;
+      border: 1px solid var(--border-light);
+      word-break: break-all;
+    }
+
+    .table-wrapper {
+      overflow: auto;
+      max-inline-size: 100%;
+      max-block-size: min(420px, 70vh);
+      container-type: inline-size;
+      border: 1px solid var(--border-light);
+      border-radius: 4px;
+    }
+
+    table {
+      inline-size: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      font-size: 0.9rem;
+    }
+
+    caption {
+      text-align: start;
+      font-weight: 700;
+      padding: 0.6rem 0.75rem;
+      background: var(--surface-alt);
+      border-block-end: 1px solid var(--border-light);
+    }
+
+    th, td {
+      text-align: start;
+      padding: 0.55rem 0.75rem;
+      border-block-end: 1px solid var(--border-light);
+      vertical-align: top;
+    }
+
+    thead {
+      position: sticky;
+      inset-block-start: 0;
+      z-index: 2;
+      background: var(--surface-alt);
+    }
+
+    tbody th {
+      position: sticky;
+      inset-inline-start: 0;
+      z-index: 1;
+      background: var(--surface);
+      font-weight: 600;
+    }
+
+    @container (width < 600px) {
+      table, thead, tbody, tr, th, td { display: block; }
+      thead { display: none; }
+      tr {
+        margin-block-end: 0.85rem;
+        border: 1px solid var(--border-light);
+      }
+      tbody th {
+        position: sticky;
+        inset-block-start: 0;
+        z-index: 2;
+        background: var(--surface-alt);
+      }
+      td:nth-child(2)::before { content: var(--label-2) ": "; font-weight: 600; }
+      td:nth-child(3)::before { content: var(--label-3) ": "; font-weight: 600; }
+      td:nth-child(4)::before { content: var(--label-4) ": "; font-weight: 600; }
+      td:nth-child(5)::before { content: var(--label-5) ": "; font-weight: 600; }
+      td:nth-child(6)::before { content: var(--label-6) ": "; font-weight: 600; }
+    }
+
+    .email-list {
+      display: grid;
+      gap: 0.75rem;
+    }
+    .email-item {
+      border: 1px solid var(--border-light);
+      border-radius: 4px;
+      padding: 0.75rem;
+      background: var(--surface-alt);
+    }
+    .email-item pre {
+      margin: 0.5rem 0 0;
+      white-space: pre-wrap;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.85rem;
+    }
+
+    footer {
+      padding-block: 1rem 2rem;
+      color: var(--muted);
+      font-size: 0.875rem;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>ThinkNex SecureShare</h1>
+      <p class="hint">Compartición controlada de documentos (vigencia 48h, OTP por correo y auditoría append-only)</p>
+    </div>
+    <nav aria-label="Navegación principal">
+      <ul>
+        <li><a href="/">Vista Operador</a></li>
+        <li><a href="#recipient-section">Vista Destinatario</a></li>
+        <li><a href="#outbox-section">Mock Email</a></li>
+        <li><a href="/docs">OpenAPI (/docs)</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main>
+    <section id="recipient-section" aria-labelledby="recipient-heading">
+      <h2 id="recipient-heading">Acceso de Destinatario Autorizado (UC-05 a UC-07, UC-13 y UC-14)</h2>
+      <div class="field">
+        <label for="share-token-input">Token del enlace compartido</label>
+        <p id="token-hint" class="hint">Se completa automáticamente al abrir una ruta /s/{token} o al seleccionar un enlace emitido.</p>
+        <div class="actions-row">
+          <input type="text" id="share-token-input" name="share_token" autocorrect="off" autocapitalize="none" spellcheck="false" aria-describedby="token-hint" placeholder="Pegue el token o abra /s/{token}">
+          <button type="button" id="inspect-token-btn" class="secondary">Validar enlace</button>
+          <button type="button" id="request-otp-btn">Solicitar código OTP</button>
+        </div>
+      </div>
+
+      <div id="recipient-status" class="status-banner" role="status">Ingrese o abra un enlace compartido para verificar su vigencia de 48 horas.</div>
+
+      <form id="otp-form" action="/api/v1/public/shares/verify" method="POST" aria-labelledby="otp-legend">
+        <fieldset>
+          <legend id="otp-legend">Verificación de correo mediante OTP de un solo uso</legend>
+          <div class="field">
+            <label for="otp-input">Código OTP (6 dígitos) <span aria-hidden="true">*</span></label>
+            <p id="otp-format-hint" class="hint">Solicite el código arriba, consúltelo en la bandeja Mock Email e ingréselo aquí.</p>
+            <input
+              type="text"
+              id="otp-input"
+              name="otp_code"
+              inputmode="numeric"
+              autocomplete="one-time-code"
+              autocorrect="off"
+              autocapitalize="none"
+              spellcheck="false"
+              pattern="\d{6}"
+              maxlength="6"
+              aria-describedby="otp-format-hint"
+              required>
+          </div>
+          <div class="actions-row">
+            <button type="submit" id="verify-otp-btn">Verificar OTP</button>
+            <button type="button" id="download-doc-btn" disabled>Descargar documento autorizado</button>
+          </div>
+        </fieldset>
+      </form>
+    </section>
+
+    <section id="outbox-section" aria-labelledby="outbox-heading">
+      <div class="actions-row" style="justify-content: space-between;">
+        <h2 id="outbox-heading">Bandeja de Correo Simulada - Mock Email (UC-12)</h2>
+        <button type="button" id="refresh-outbox-btn" class="secondary">Actualizar Mock Email</button>
+      </div>
+      <p class="hint">Visible únicamente cuando ENABLE_DEV_OUTBOX=true para inspeccionar invitaciones y códigos OTP sin servidor SMTP externo.</p>
+      <div id="outbox-list" class="email-list" aria-live="polite">
+        <p class="hint">Cargando bandeja simulada...</p>
+      </div>
+    </section>
+
+    <section id="operator-section" aria-labelledby="operator-heading">
+      <h2 id="operator-heading">Operación Interna y Auditoría (UC-01 a UC-04, UC-10 y UC-11)</h2>
+
+      <div class="grid-2">
+        <div>
+          <h3>1. Credenciales del Operador (HTTPBasic)</h3>
+          <div class="field">
+            <label for="preset-operator">Cuentas ficticias locales (.env.example)</label>
+            <select id="preset-operator" name="preset_operator">
+              <option value="ana.morales@thinknex.test:demo-ana-2026">ana.morales@thinknex.test (Operador 1)</option>
+              <option value="carlos.silva@thinknex.test:demo-carlos-2026">carlos.silva@thinknex.test (Operador 2)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="op-user">Correo operador</label>
+            <input type="email" id="op-user" name="op_user" value="ana.morales@thinknex.test" autocomplete="username" autocorrect="off" autocapitalize="none" spellcheck="false">
+          </div>
+          <div class="field">
+            <label for="op-pass">Contraseña operador</label>
+            <input type="password" id="op-pass" name="op_pass" value="demo-ana-2026" autocomplete="current-password">
+          </div>
+          <div class="actions-row">
+            <button type="button" id="load-catalog-btn">Cargar catálogo documental</button>
+          </div>
+          <div id="operator-status" class="status-banner" role="status">Listo para consultar el sistema documental existente.</div>
+        </div>
+
+        <div>
+          <h3>2. Compartir Documento (Vigencia inicial: 48 horas)</h3>
+          <form id="create-share-form" action="/api/v1/shares" method="POST" aria-labelledby="share-form-title">
+            <span id="share-form-title" class="hint">Registra quién comparte, cuándo y por qué medio.</span>
+            <div class="field">
+              <label for="doc-select">Documento del sistema existente <span aria-hidden="true">*</span></label>
+              <select id="doc-select" name="document_id" required>
+                <option value="DOC-001">DOC-001 - Guía de Seguridad para Intercambio Documental</option>
+                <option value="DOC-002">DOC-002 - Plantilla Estándar NDA</option>
+                <option value="DOC-003">DOC-003 - Matriz de Controles de Proveedores</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="recipient-email">Correo destinatario autorizado (externo o interno) <span aria-hidden="true">*</span></label>
+              <input type="email" id="recipient-email" name="recipient_email" value="contacto@cliente-externo.cl" autocomplete="email" autocorrect="off" autocapitalize="none" spellcheck="false" required>
+            </div>
+
+            <fieldset>
+              <legend>Medio de compartición <span aria-hidden="true">*</span></legend>
+              <div class="radio-row">
+                <div class="radio-option">
+                  <input type="radio" id="ch-email" name="channel" value="EMAIL" checked>
+                  <label for="ch-email">Correo electrónico (EMAIL)</label>
+                </div>
+                <div class="radio-option">
+                  <input type="radio" id="ch-link" name="channel" value="SECURE_LINK">
+                  <label for="ch-link">Enlace seguro directo (SECURE_LINK)</label>
+                </div>
+              </div>
+            </fieldset>
+
+            <button type="submit" id="create-share-btn">Crear enlace seguro (48h)</button>
+          </form>
+
+          <div id="created-share-box" hidden style="margin-block-start: 0.85rem;">
+            <p class="hint">Enlace generado:</p>
+            <div id="created-share-url" class="code-box"></div>
+            <div class="actions-row" style="margin-block-start: 0.5rem;">
+              <span class="copy">
+                <button type="button" class="secondary copy-button" command="--copy" commandfor="created-share-url">Copiar enlace</button>
+                <span class="tip" role="status"></span>
+              </span>
+              <button type="button" id="use-created-token-btn" class="secondary">Probar como destinatario arriba</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <h3>3. Enlaces Emitidos y Revocación (UC-03)</h3>
+      <div tabindex="0" role="region" aria-labelledby="shares-caption" class="table-wrapper">
+        <table style="--label-2:'Destinatario'; --label-3:'Medio'; --label-4:'Estado'; --label-5:'Expira (UTC)'; --label-6:'Acción';">
+          <caption id="shares-caption">Shares registrados</caption>
+          <thead>
+            <tr>
+              <th scope="col">Documento</th>
+              <th scope="col">Destinatario</th>
+              <th scope="col">Medio</th>
+              <th scope="col">Estado</th>
+              <th scope="col">Expira (UTC)</th>
+              <th scope="col">Acción</th>
+            </tr>
+          </thead>
+          <tbody id="shares-tbody">
+            <tr><td colspan="6">Cargue datos con sus credenciales de operador.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>4. Historial de Auditoría Inmutable (UC-04)</h3>
+      <search>
+        <form id="audit-filter-form" action="/api/v1/audit" method="GET" class="actions-row" style="margin-block-end: 0.75rem;">
+          <label for="filter-doc">Documento:</label>
+          <input type="text" id="filter-doc" name="document_id" placeholder="Ej. DOC-001" autocorrect="off" autocapitalize="none" spellcheck="false" style="max-inline-size: 9rem;">
+          <label for="filter-channel">Medio:</label>
+          <select id="filter-channel" name="channel">
+            <option value="">Todos</option>
+            <option value="EMAIL">EMAIL</option>
+            <option value="SECURE_LINK">SECURE_LINK</option>
+          </select>
+          <label for="filter-action">Acción:</label>
+          <select id="filter-action" name="action">
+            <option value="">Todas</option>
+            <option value="DOCUMENT_SHARED">DOCUMENT_SHARED</option>
+            <option value="OTP_SENT">OTP_SENT</option>
+            <option value="OTP_VERIFIED">OTP_VERIFIED</option>
+            <option value="OTP_FAILED">OTP_FAILED</option>
+            <option value="DOCUMENT_ACCESSED">DOCUMENT_ACCESSED</option>
+            <option value="SHARE_REVOKED">SHARE_REVOKED</option>
+            <option value="ACCESS_DENIED">ACCESS_DENIED</option>
+            <option value="UPSTREAM_ERROR">UPSTREAM_ERROR</option>
+          </select>
+          <button type="submit" class="secondary">Filtrar auditoría</button>
+        </form>
+      </search>
+
+      <div tabindex="0" role="region" aria-labelledby="audit-caption" class="table-wrapper">
+        <table id="audit-table" style="--label-2:'Quién (Actor)'; --label-3:'Medio'; --label-4:'Acción'; --label-5:'Documento / Destinatario'; --label-6:'Detalle';">
+          <caption id="audit-caption">Eventos en audit_events (append-only)</caption>
+          <thead>
+            <tr>
+              <th scope="col">Cuándo (UTC)</th>
+              <th scope="col">Quién (Actor)</th>
+              <th scope="col">Medio</th>
+              <th scope="col">Acción</th>
+              <th scope="col">Documento / Destinatario</th>
+              <th scope="col">Detalle</th>
+            </tr>
+          </thead>
+          <tbody id="audit-tbody">
+            <tr><td colspan="6">Sin eventos cargados.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    ThinkNex SecureShare - Prototipo técnico proporcional sin dependencias frontend externas.
+  </footer>
+
+  <script>
+    (() => {
+      let currentDownloadGrant = "";
+      let currentFilename = "documento";
+      let lastCopyMsg = "";
+      const copyTimers = new WeakMap();
+
+      const opUser = document.getElementById("op-user");
+      const opPass = document.getElementById("op-pass");
+      const presetOp = document.getElementById("preset-operator");
+      const opStatus = document.getElementById("operator-status");
+      const docSelect = document.getElementById("doc-select");
+      const shareTokenInput = document.getElementById("share-token-input");
+      const recStatus = document.getElementById("recipient-status");
+      const otpInput = document.getElementById("otp-input");
+      const downloadBtn = document.getElementById("download-doc-btn");
+
+      function setBanner(el, text, state = "") {
+        el.textContent = text;
+        if (state) el.setAttribute("data-state", state);
+        else el.removeAttribute("data-state");
+      }
+
+      function basicAuthHeader() {
+        const raw = `${opUser.value.trim()}:${opPass.value}`;
+        return { Authorization: `Basic ${btoa(raw)}` };
+      }
+
+      function reportCopy(button, ok) {
+        const tip = button.nextElementSibling;
+        if (!tip) return;
+        clearTimeout(copyTimers.get(button));
+        let message = ok ? "Copiado" : "Error al copiar";
+        if (message === lastCopyMsg) message += "\u00A0";
+        lastCopyMsg = message;
+        tip.textContent = message;
+        copyTimers.set(button, setTimeout(() => { tip.textContent = ""; }, 2000));
+      }
+
+      async function copyElement(button, target) {
+        const text = target.matches("input, textarea") ? target.value : target.innerText.trim();
+        if (!text) return;
+        try {
+          await navigator.clipboard.writeText(text);
+          reportCopy(button, true);
+        } catch {
+          reportCopy(button, false);
+        }
+      }
+
+      document.addEventListener("command", (ev) => {
+        if (ev.command && ev.command.startsWith("--copy")) copyElement(ev.source, ev.target);
+      }, true);
+
+      if (!("CommandEvent" in window)) {
+        document.addEventListener("click", (ev) => {
+          if (ev.defaultPrevented) return;
+          const btn = ev.target.closest('button[command^="--copy"]');
+          if (!btn) return;
+          const target = document.getElementById(btn.getAttribute("commandfor"));
+          if (target) copyElement(btn, target);
+        });
+      }
+
+      presetOp.addEventListener("change", () => {
+        const [u, p] = presetOp.value.split(":");
+        opUser.value = u;
+        opPass.value = p;
+        refreshOperatorData();
+      });
+
+      otpInput.addEventListener("invalid", () => {
+        otpInput.setCustomValidity("Ingrese exactamente los 6 dígitos numéricos del código OTP.");
+      });
+      otpInput.addEventListener("input", () => {
+        otpInput.setCustomValidity("");
+      });
+
+      async function loadCatalog() {
+        setBanner(opStatus, "Consultando catálogo en sistema documental existente...");
+        const resp = await fetch("/api/v1/documents", { headers: basicAuthHeader() });
+        if (!resp.ok) {
+          const err = await resp.json().catch(() => ({}));
+          setBanner(opStatus, err.detail || `Error HTTP ${resp.status}`, "error");
+          return;
+        }
+        const docs = await resp.json();
+        docSelect.replaceChildren();
+        for (const doc of docs) {
+          const opt = document.createElement("option");
+          opt.value = doc.id;
+          opt.textContent = `${doc.id} - ${doc.title} (${doc.filename})`;
+          docSelect.append(opt);
+        }
+        setBanner(opStatus, `Autenticado como ${opUser.value}. ${docs.length} documentos disponibles.`, "ok");
+      }
+
+      async function loadShares() {
+        const tbody = document.getElementById("shares-tbody");
+        const resp = await fetch("/api/v1/shares", { headers: basicAuthHeader() });
+        if (!resp.ok) return;
+        const shares = await resp.json();
+        tbody.replaceChildren();
+        if (!shares.length) {
+          const tr = document.createElement("tr");
+          const td = document.createElement("td");
+          td.colSpan = 6;
+          td.textContent = "Aún no existen enlaces compartidos.";
+          tr.append(td);
+          tbody.append(tr);
+          return;
+        }
+        for (const s of shares) {
+          const tr = document.createElement("tr");
+          const th = document.createElement("th");
+          th.scope = "row";
+          th.textContent = `${s.document_id} (${s.document_filename})`;
+          const tdRec = document.createElement("td");
+          tdRec.textContent = s.recipient_email;
+          const tdCh = document.createElement("td");
+          tdCh.textContent = s.channel;
+          const tdSt = document.createElement("td");
+          tdSt.textContent = `${s.status} (descargas: ${s.access_count})`;
+          const tdExp = document.createElement("td");
+          tdExp.textContent = s.expires_at.slice(0, 19).replace("T", " ") + "Z";
+          const tdAct = document.createElement("td");
+          if (s.status === "ACTIVE") {
+            const revBtn = document.createElement("button");
+            revBtn.type = "button";
+            revBtn.className = "danger";
+            revBtn.textContent = "Revocar";
+            revBtn.addEventListener("click", async () => {
+              await fetch(`/api/v1/shares/${encodeURIComponent(s.id)}/revoke`, {
+                method: "POST",
+                headers: basicAuthHeader(),
+              });
+              await refreshOperatorData();
+            });
+            tdAct.append(revBtn);
+          } else {
+            tdAct.textContent = s.revoked_by ? `Por ${s.revoked_by}` : "-";
+          }
+          tr.append(th, tdRec, tdCh, tdSt, tdExp, tdAct);
+          tbody.append(tr);
+        }
+      }
+
+      async function loadAudit() {
+        const tbody = document.getElementById("audit-tbody");
+        const params = new URLSearchParams();
+        const docId = document.getElementById("filter-doc").value.trim();
+        const ch = document.getElementById("filter-channel").value;
+        const act = document.getElementById("filter-action").value;
+        if (docId) params.set("document_id", docId);
+        if (ch) params.set("channel", ch);
+        if (act) params.set("action", act);
+
+        const resp = await fetch(`/api/v1/audit?${params.toString()}`, { headers: basicAuthHeader() });
+        if (!resp.ok) return;
+        const events = await resp.json();
+        tbody.replaceChildren();
+        if (!events.length) {
+          const tr = document.createElement("tr");
+          const td = document.createElement("td");
+          td.colSpan = 6;
+          td.textContent = "Sin registros para los filtros actuales.";
+          tr.append(td);
+          tbody.append(tr);
+          return;
+        }
+        for (const ev of events) {
+          const tr = document.createElement("tr");
+          const th = document.createElement("th");
+          th.scope = "row";
+          th.textContent = ev.occurred_at.slice(0, 19).replace("T", " ") + "Z";
+          const tdWho = document.createElement("td");
+          tdWho.textContent = `${ev.actor_id} (${ev.actor_type})`;
+          const tdCh = document.createElement("td");
+          tdCh.textContent = ev.channel || "-";
+          const tdAct = document.createElement("td");
+          tdAct.textContent = ev.action;
+          const tdTarget = document.createElement("td");
+          tdTarget.textContent = `${ev.document_id || "-"} / ${ev.recipient_email || "-"}`;
+          const tdDetail = document.createElement("td");
+          tdDetail.textContent = JSON.stringify(ev.detail);
+          tr.append(th, tdWho, tdCh, tdAct, tdTarget, tdDetail);
+          tbody.append(tr);
+        }
+      }
+
+      async function loadOutbox() {
+        const box = document.getElementById("outbox-list");
+        const resp = await fetch("/api/v1/dev/outbox");
+        box.replaceChildren();
+        if (!resp.ok) {
+          const p = document.createElement("p");
+          p.className = "hint";
+          p.textContent = "Bandeja Mock Email deshabilitada en este entorno.";
+          box.append(p);
+          return;
+        }
+        const emails = await resp.json();
+        if (!emails.length) {
+          const p = document.createElement("p");
+          p.className = "hint";
+          p.textContent = "Bandeja vacía. Comparta por EMAIL o solicite un código OTP.";
+          box.append(p);
+          return;
+        }
+        for (const mail of emails) {
+          const card = document.createElement("article");
+          card.className = "email-item";
+          const meta = document.createElement("strong");
+          meta.textContent = `[${mail.kind}] Para: ${mail.recipient_email} | ${mail.subject}`;
+          const pre = document.createElement("pre");
+          pre.textContent = mail.body;
+          card.append(meta, pre);
+
+          const otpMatch = mail.body.match(/\b(\d{6})\b/);
+          const linkMatch = mail.body.match(/\/s\/([A-Za-z0-9_-]+)/);
+          const row = document.createElement("div");
+          row.className = "actions-row";
+          row.style.marginBlockStart = "0.5rem";
+
+          if (linkMatch) {
+            const btnLink = document.createElement("button");
+            btnLink.type = "button";
+            btnLink.className = "secondary";
+            btnLink.textContent = "Cargar enlace en vista destinatario";
+            btnLink.addEventListener("click", () => {
+              shareTokenInput.value = linkMatch[1];
+              inspectToken();
+              document.getElementById("recipient-section").scrollIntoView();
+            });
+            row.append(btnLink);
+          }
+          if (otpMatch && mail.kind === "OTP_CODE") {
+            const btnOtp = document.createElement("button");
+            btnOtp.type = "button";
+            btnOtp.className = "secondary";
+            btnOtp.textContent = `Usar código OTP ${otpMatch[1]}`;
+            btnOtp.addEventListener("click", () => {
+              otpInput.value = otpMatch[1];
+              otpInput.focus();
+            });
+            row.append(btnOtp);
+          }
+          if (row.childElementCount) card.append(row);
+          box.append(card);
+        }
+      }
+
+      async function refreshOperatorData() {
+        await Promise.all([loadCatalog(), loadShares(), loadAudit(), loadOutbox()]);
+      }
+
+      async function inspectToken() {
+        const token = shareTokenInput.value.trim();
+        currentDownloadGrant = "";
+        downloadBtn.disabled = true;
+        if (!token) {
+          setBanner(recStatus, "Ingrese un token de enlace compartido.", "error");
+          return;
+        }
+        const resp = await fetch(`/api/v1/public/shares/${encodeURIComponent(token)}`);
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok) {
+          setBanner(recStatus, data.detail || `Enlace no disponible (HTTP ${resp.status})`, "error");
+          await loadAudit();
+          return;
+        }
+        currentFilename = data.document_filename;
+        setBanner(
+          recStatus,
+          `Documento válido: ${data.document_title} (${data.document_filename}) | Destinatario: ${data.masked_recipient} | Vence: ${data.expires_at}`,
+          "ok"
+        );
+      }
+
+      document.getElementById("load-catalog-btn").addEventListener("click", refreshOperatorData);
+
+      document.getElementById("create-share-form").addEventListener("submit", async (ev) => {
+        ev.preventDefault();
+        const submitBtn = document.getElementById("create-share-btn");
+        submitBtn.disabled = true;
+        try {
+          const channel = document.querySelector('input[name="channel"]:checked').value;
+          const resp = await fetch("/api/v1/shares", {
+            method: "POST",
+            headers: { ...basicAuthHeader(), "Content-Type": "application/json" },
+            body: JSON.stringify({
+              document_id: docSelect.value,
+              recipient_email: document.getElementById("recipient-email").value.trim(),
+              channel,
+            }),
+          });
+          const data = await resp.json().catch(() => ({}));
+          if (!resp.ok) {
+            setBanner(opStatus, data.detail || `Error HTTP ${resp.status}`, "error");
+            await loadAudit();
+            return;
+          }
+          document.getElementById("created-share-url").textContent = data.share_url;
+          document.getElementById("created-share-box").hidden = false;
+          setBanner(opStatus, `Enlace creado por ${data.channel}. Vigente hasta ${data.expires_at}.`, "ok");
+          await Promise.all([loadShares(), loadAudit(), loadOutbox()]);
+        } finally {
+          submitBtn.disabled = false;
+        }
+      });
+
+      document.getElementById("use-created-token-btn").addEventListener("click", () => {
+        const url = document.getElementById("created-share-url").textContent;
+        const parts = url.split("/s/");
+        if (parts[1]) {
+          shareTokenInput.value = parts[1];
+          inspectToken();
+          document.getElementById("recipient-section").scrollIntoView();
+        }
+      });
+
+      document.getElementById("audit-filter-form").addEventListener("submit", (ev) => {
+        ev.preventDefault();
+        loadAudit();
+      });
+
+      document.getElementById("refresh-outbox-btn").addEventListener("click", loadOutbox);
+      document.getElementById("inspect-token-btn").addEventListener("click", inspectToken);
+
+      document.getElementById("request-otp-btn").addEventListener("click", async () => {
+        const token = shareTokenInput.value.trim();
+        if (!token) {
+          setBanner(recStatus, "Primero ingrese el token del enlace compartido.", "error");
+          return;
+        }
+        const resp = await fetch(`/api/v1/public/shares/${encodeURIComponent(token)}/request-otp`, { method: "POST" });
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok) {
+          setBanner(recStatus, data.detail || `Error HTTP ${resp.status}`, "error");
+          await loadAudit();
+          return;
+        }
+        setBanner(recStatus, `Código OTP enviado a ${data.masked_recipient}. Revise Mock Email abajo.`, "ok");
+        await Promise.all([loadOutbox(), loadAudit()]);
+      });
+
+      document.getElementById("otp-form").addEventListener("submit", async (ev) => {
+        ev.preventDefault();
+        const token = shareTokenInput.value.trim();
+        if (!token) {
+          setBanner(recStatus, "Ingrese el token del enlace compartido antes de verificar.", "error");
+          return;
+        }
+        const resp = await fetch(`/api/v1/public/shares/${encodeURIComponent(token)}/verify-otp`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ otp_code: otpInput.value.trim() }),
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok) {
+          setBanner(recStatus, data.detail || `Verificación rechazada (HTTP ${resp.status})`, "error");
+          await loadAudit();
+          return;
+        }
+        currentDownloadGrant = data.download_grant;
+        currentFilename = data.filename || currentFilename;
+        downloadBtn.disabled = false;
+        otpInput.value = "";
+        setBanner(recStatus, "Identidad verificada. Ya puede descargar el documento autorizado.", "ok");
+        await loadAudit();
+      });
+
+      downloadBtn.addEventListener("click", async () => {
+        const token = shareTokenInput.value.trim();
+        if (!token || !currentDownloadGrant) return;
+        const resp = await fetch(`/api/v1/public/shares/${encodeURIComponent(token)}/download`, {
+          headers: { Authorization: `Bearer ${currentDownloadGrant}` },
+        });
+        if (!resp.ok) {
+          const err = await resp.json().catch(() => ({}));
+          setBanner(recStatus, err.detail || `Descarga denegada (HTTP ${resp.status})`, "error");
+          await loadAudit();
+          return;
+        }
+        const blob = await resp.blob();
+        const blobUrl = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = blobUrl;
+        link.download = currentFilename;
+        document.body.append(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(blobUrl);
+        setBanner(recStatus, `Descarga completada (${currentFilename}) y registrada en auditoría.`, "ok");
+        await Promise.all([loadShares(), loadAudit()]);
+      });
+
+      const pathMatch = window.location.pathname.match(/^\/s\/([^/]+)$/);
+      if (pathMatch) {
+        shareTokenInput.value = decodeURIComponent(pathMatch[1]);
+        inspectToken();
+      }
+      refreshOperatorData();
+    })();
+  </script>
+</body>
+</html>

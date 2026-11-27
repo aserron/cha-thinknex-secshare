@@ -20,7 +20,7 @@ def create_app(
     upstream_client: UpstreamDocumentClient | None = None,
 ) -> FastAPI:
     cfg = settings or Settings()
-    cfg.parsed_internal_users  # Validate operator accounts format at startup
+    _ = cfg.parsed_internal_users
 
     engine = build_engine(cfg.database_url)
     init_db(engine)
