@@ -16,6 +16,7 @@ Todos los entregables solicitados en la prueba técnica están organizados para 
 | **3. Modelo de Datos** | [`docs/04-modelo-datos.md`](docs/04-modelo-datos.md) | Diagrama ER (`shares`, `audit_events`, `simulated_emails`), justificación de nulabilidad en auditoría de rechazos, índices y triggers *append-only*. |
 | **4. Prototipo Ejecutable** | [`src/secureshare/`](src/secureshare/), [`tests/`](tests/) y [`scripts/demo.py`](scripts/demo.py) | Servicio principal (`secureshare-api`), sistema origen simulado (`mock-upstream-dms`), interfaz HTML mínima (`/` y `/s/{token}`) y pruebas automatizadas. |
 | **5. Documentación** | [`docs/05-documentacion-operativa.md`](docs/05-documentacion-operativa.md) y [`docs/dev/plan-implementacion.md`](docs/dev/plan-implementacion.md) | Instrucciones de ejecución con Docker y `uv`, credenciales ficticias de prueba, decisiones tomadas, limitaciones y hoja de ruta a producción. |
+| **Manual de Usuario (Pruebas Manuales)** | [`docs/06-manual-usuario-pruebas-manuales.md`](docs/06-manual-usuario-pruebas-manuales.md) | Guía paso a paso para probar manualmente cada funcionalidad (`UC-01` a `UC-14`), flujo a dos clientes, OTP, revocación, filtros y fallos. |
 
 ---
 
@@ -66,6 +67,7 @@ uv run python scripts/demo.py
 │   ├── 03-diseno.md                            # Entregable 2: Arquitectura, flujos y contratos REST
 │   ├── 04-modelo-datos.md                      # Entregable 3: Modelo relacional y triggers inmutables
 │   ├── 05-documentacion-operativa.md           # Entregable 5: Ejecución, limitaciones y pendientes
+│   ├── 06-manual-usuario-pruebas-manuales.md   # Manual paso a paso de pruebas manuales por función
 │   ├── adr/                                    # Decisiones de arquitectura (ADR-001 a ADR-005)
 │   └── dev/plan-implementacion.md              # Plan de implementación por etapas e hitos Git
 ├── seed_docs/                                  # Documentos iniciales de dominio público y prueba (DOC-001..007)
