@@ -33,7 +33,10 @@ def create_app(
     @asynccontextmanager
     async def lifespan(_: FastAPI):
         init_db(engine)
-        yield
+        try:
+            yield
+        finally:
+            engine.dispose()
 
     application = FastAPI(
         title="ThinkNex SecureShare API",
