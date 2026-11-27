@@ -1,0 +1,13 @@
+PLANTILLA ESTANDAR DE ACUERDO DE CONFIDENCIALIDAD (DOCUMENTO DE LIBRE DISTRIBUCION)
+
+Fecha de referencia: 2026-11-26
+Identificador documental: DOC-002
+
+PRIMERO: OBJETO
+Las partes acuerdan resguardar la informacion tecnica y comercial intercambiada durante la evaluacion de servicios tecnologicos, utilizandola unicamente para los fines autorizados por el emisor.
+
+SEGUNDO: VIGENCIA Y DEVOLUCION
+El acceso a los antecedentes digitales se otorga mediante enlaces temporales auditados. Vencido el plazo de autorizacion o revocado el permiso, el receptor se compromete a no redistribuir copias locales sin consentimiento escrito.
+
+TERCERO: TRAZABILIDAD
+Las partes reconocen que la plataforma registra fecha, hora UTC, medio de envio y correo verificado asociado a cada descarga.

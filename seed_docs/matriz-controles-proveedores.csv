@@ -1,0 +1,5 @@
+control_id,dominio,requisito,periodicidad,evidencia_esperada
+CTL-01,Control de Acceso,Expiracion por defecto de 48 horas en enlaces externos,Por envio,Registro en tabla shares
+CTL-02,Autenticacion Receptor,Validacion de codigo OTP de uso unico por correo,Por descarga,Eventos OTP_SENT y OTP_VERIFIED
+CTL-03,Revocacion,Capacidad de invalidar enlaces activos de forma inmediata,Bajo demanda,Evento SHARE_REVOKED y marca revoked_at
+CTL-04,Auditoria,Registro inmutable de quien cuando y por que medio compartio,Continuo,Tabla audit_events protegida por triggers
