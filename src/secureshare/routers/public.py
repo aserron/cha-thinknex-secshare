@@ -1,16 +1,24 @@
 from __future__ import annotations
 
+from dataclasses import dataclass
 from datetime import timedelta
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response, status
+from fastapi.concurrency import run_in_threadpool
+from sqlalchemy import Engine
 from sqlmodel import Session, select
 
 from secureshare.audit import extract_client_ip, record_audit_event
 from secureshare.config import Settings
 from secureshare.email_service import queue_otp_email
 from secureshare.models import Share, ensure_utc, utc_now
-from secureshare.routers.internal import get_session, get_settings, get_upstream_client
+from secureshare.routers.internal import (
+    get_engine,
+    get_session,
+    get_settings,
+    get_upstream_client,
+)
 from secureshare.schemas import (
     PublicShareInfoResponse,
     RequestOtpResponse,
@@ -288,106 +296,206 @@ def verify_share_otp(
     )
 
 
+@dataclass(frozen=True)
+class _AuthorizedDownloadTarget:
+    share_id: str
+    document_id: str
+    document_filename: str
+    channel: str
+    recipient_email: str
+    verified_recipient: str
+
+
+def _authorize_download_sync(
+    engine: Engine,
+    *,
+    token: str,
+    request: Request,
+    settings: Settings,
+    authorization: str | None,
+) -> _AuthorizedDownloadTarget:
+    client_ip = extract_client_ip(request)
+    with Session(engine) as session:
+        share = _resolve_active_share(
+            token,
+            request,
+            settings,
+            session,
+            operation="DOWNLOAD_DOCUMENT",
+        )
+
+        bearer_token = ""
+        if authorization and authorization.lower().startswith("bearer "):
+            bearer_token = authorization[7:].strip()
+
+        verified_recipient = (
+            verify_download_grant(settings.token_pepper, bearer_token, share.id)
+            if bearer_token
+            else None
+        )
+        if verified_recipient is None:
+            record_audit_event(
+                session,
+                actor_type="VISITOR",
+                actor_id="anonymous",
+                action="ACCESS_DENIED",
+                document_id=share.document_id,
+                share_id=share.id,
+                channel=share.channel,
+                recipient_email=share.recipient_email,
+                ip_address=client_ip,
+                detail={"operation": "DOWNLOAD_DOCUMENT", "reason": "INVALID_OR_EXPIRED_GRANT"},
+                commit=True,
+            )
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Valid OTP verification grant is required to download this document",
+            )
+
+        return _AuthorizedDownloadTarget(
+            share_id=share.id,
+            document_id=share.document_id,
+            document_filename=share.document_filename,
+            channel=share.channel,
+            recipient_email=share.recipient_email,
+            verified_recipient=verified_recipient,
+        )
+
+
+def _audit_download_upstream_error_sync(
+    engine: Engine,
+    *,
+    target: _AuthorizedDownloadTarget,
+    client_ip: str | None,
+    reason: str,
+) -> None:
+    with Session(engine) as session:
+        record_audit_event(
+            session,
+            actor_type="RECIPIENT",
+            actor_id=target.verified_recipient,
+            action="UPSTREAM_ERROR",
+            document_id=target.document_id,
+            share_id=target.share_id,
+            channel=target.channel,
+            recipient_email=target.recipient_email,
+            ip_address=client_ip,
+            detail={"operation": "DOWNLOAD_DOCUMENT", "reason": reason},
+            commit=True,
+        )
+
+
+def _finalize_download_sync(
+    engine: Engine,
+    *,
+    target: _AuthorizedDownloadTarget,
+    size_bytes: int,
+    client_ip: str | None,
+) -> None:
+    with Session(engine) as session:
+        share = session.get(Share, target.share_id)
+        if (
+            share is None
+            or share.revoked_at is not None
+            or ensure_utc(share.expires_at) <= utc_now()
+        ):
+            reason = (
+                "SHARE_REVOKED" if (share and share.revoked_at is not None) else "SHARE_EXPIRED"
+            )
+            record_audit_event(
+                session,
+                actor_type="RECIPIENT",
+                actor_id=target.verified_recipient,
+                action="ACCESS_DENIED",
+                document_id=target.document_id,
+                share_id=target.share_id,
+                channel=target.channel,
+                recipient_email=target.recipient_email,
+                ip_address=client_ip,
+                detail={"operation": "DOWNLOAD_DOCUMENT", "reason": reason},
+                commit=True,
+            )
+            raise HTTPException(
+                status_code=status.HTTP_410_GONE,
+                detail="Shared link is no longer active",
+            )
+
+        share.access_count += 1
+        session.add(share)
+        record_audit_event(
+            session,
+            actor_type="RECIPIENT",
+            actor_id=target.verified_recipient,
+            action="DOCUMENT_ACCESSED",
+            document_id=share.document_id,
+            share_id=share.id,
+            channel=share.channel,
+            recipient_email=share.recipient_email,
+            ip_address=client_ip,
+            detail={"access_count": share.access_count, "size_bytes": size_bytes},
+            commit=True,
+        )
+
+
 @router.get("/{token}/download")
 async def download_shared_document(
     token: str,
     request: Request,
     settings: Annotated[Settings, Depends(get_settings)],
-    session: Annotated[Session, Depends(get_session)],
+    engine: Annotated[Engine, Depends(get_engine)],
     upstream: Annotated[UpstreamDocumentClient, Depends(get_upstream_client)],
     authorization: Annotated[str | None, Header()] = None,
 ) -> Response:
-    share = _resolve_active_share(token, request, settings, session, operation="DOWNLOAD_DOCUMENT")
     client_ip = extract_client_ip(request)
-
-    bearer_token = ""
-    if authorization and authorization.lower().startswith("bearer "):
-        bearer_token = authorization[7:].strip()
-
-    verified_recipient = (
-        verify_download_grant(settings.token_pepper, bearer_token, share.id)
-        if bearer_token
-        else None
+    target = await run_in_threadpool(
+        _authorize_download_sync,
+        engine,
+        token=token,
+        request=request,
+        settings=settings,
+        authorization=authorization,
     )
-    if verified_recipient is None:
-        record_audit_event(
-            session,
-            actor_type="VISITOR",
-            actor_id="anonymous",
-            action="ACCESS_DENIED",
-            document_id=share.document_id,
-            share_id=share.id,
-            channel=share.channel,
-            recipient_email=share.recipient_email,
-            ip_address=client_ip,
-            detail={"operation": "DOWNLOAD_DOCUMENT", "reason": "INVALID_OR_EXPIRED_GRANT"},
-            commit=True,
-        )
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Valid OTP verification grant is required to download this document",
-        )
 
     try:
-        content_bytes, content_type = await upstream.fetch_document_bytes(share.document_id)
+        content_bytes, content_type = await upstream.fetch_document_bytes(target.document_id)
     except UpstreamDocumentNotFoundError as exc:
-        record_audit_event(
-            session,
-            actor_type="RECIPIENT",
-            actor_id=verified_recipient,
-            action="UPSTREAM_ERROR",
-            document_id=share.document_id,
-            share_id=share.id,
-            channel=share.channel,
-            recipient_email=share.recipient_email,
-            ip_address=client_ip,
-            detail={"operation": "DOWNLOAD_DOCUMENT", "reason": "DOCUMENT_NOT_FOUND"},
-            commit=True,
+        await run_in_threadpool(
+            _audit_download_upstream_error_sync,
+            engine,
+            target=target,
+            client_ip=client_ip,
+            reason="DOCUMENT_NOT_FOUND",
         )
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Document is no longer available in upstream system",
         ) from exc
     except UpstreamUnavailableError as exc:
-        record_audit_event(
-            session,
-            actor_type="RECIPIENT",
-            actor_id=verified_recipient,
-            action="UPSTREAM_ERROR",
-            document_id=share.document_id,
-            share_id=share.id,
-            channel=share.channel,
-            recipient_email=share.recipient_email,
-            ip_address=client_ip,
-            detail={"operation": "DOWNLOAD_DOCUMENT", "reason": "UPSTREAM_UNAVAILABLE"},
-            commit=True,
+        await run_in_threadpool(
+            _audit_download_upstream_error_sync,
+            engine,
+            target=target,
+            client_ip=client_ip,
+            reason="UPSTREAM_UNAVAILABLE",
         )
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
             detail="Upstream document system is temporarily unavailable",
         ) from exc
 
-    share.access_count += 1
-    session.add(share)
-    record_audit_event(
-        session,
-        actor_type="RECIPIENT",
-        actor_id=verified_recipient,
-        action="DOCUMENT_ACCESSED",
-        document_id=share.document_id,
-        share_id=share.id,
-        channel=share.channel,
-        recipient_email=share.recipient_email,
-        ip_address=client_ip,
-        detail={"access_count": share.access_count, "size_bytes": len(content_bytes)},
-        commit=True,
+    await run_in_threadpool(
+        _finalize_download_sync,
+        engine,
+        target=target,
+        size_bytes=len(content_bytes),
+        client_ip=client_ip,
     )
 
     return Response(
         content=content_bytes,
         media_type=content_type,
         headers={
-            "Content-Disposition": f'attachment; filename="{share.document_filename}"',
+            "Content-Disposition": f'attachment; filename="{target.document_filename}"',
             "Cache-Control": "no-store",
         },
     )

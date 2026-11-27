@@ -411,3 +411,44 @@ def test_audit_events_sqlite_immutability_triggers(
             session.exec(text("DELETE FROM audit_events"))
             session.commit()
         session.rollback()
+
+
+def test_async_handlers_do_not_inject_sync_session_and_handle_concurrent_requests(
+    app,
+    operator_accounts: dict[str, tuple[str, str]],
+) -> None:
+    import asyncio
+    import inspect
+
+    from fastapi.routing import APIRoute
+
+    for route in app.routes:
+        if isinstance(route, APIRoute) and inspect.iscoroutinefunction(route.endpoint):
+            param_names = set(inspect.signature(route.endpoint).parameters.keys())
+            assert "session" not in param_names, (
+                f"Async endpoint {route.path} must not inject a sync Session on the event loop"
+            )
+
+    async def _exercise_concurrent_shares() -> None:
+        ana_auth = operator_accounts["ana"]
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=app),
+            base_url="http://testserver",
+        ) as async_client:
+            responses = await asyncio.gather(
+                *[
+                    async_client.post(
+                        "/api/v1/shares",
+                        auth=ana_auth,
+                        json={
+                            "document_id": "DOC-004",
+                            "recipient_email": f"user{i}@cliente.cl",
+                            "channel": "SECURE_LINK",
+                        },
+                    )
+                    for i in range(6)
+                ]
+            )
+            assert all(r.status_code == 201 for r in responses)
+
+    asyncio.run(_exercise_concurrent_shares())

@@ -1,10 +1,12 @@
 from __future__ import annotations
 
+import asyncio
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
 
 from fastapi import FastAPI
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, JSONResponse
 
 from secureshare.config import Settings
@@ -32,11 +34,11 @@ def create_app(
 
     @asynccontextmanager
     async def lifespan(_: FastAPI):
-        init_db(engine)
+        await run_in_threadpool(init_db, engine)
         try:
             yield
         finally:
-            engine.dispose()
+            await run_in_threadpool(engine.dispose)
 
     application = FastAPI(
         title="ThinkNex SecureShare API",
@@ -74,10 +76,13 @@ def create_app(
 
 
 _default_app: FastAPI | None = None
+_default_app_lock = asyncio.Lock()
 
 
 async def app(scope: dict[str, Any], receive: Any, send: Any) -> None:
     global _default_app
     if _default_app is None:
-        _default_app = create_app()
+        async with _default_app_lock:
+            if _default_app is None:
+                _default_app = await run_in_threadpool(create_app)
     await _default_app(scope, receive, send)

@@ -4,7 +4,9 @@ from datetime import datetime, timedelta
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from fastapi.concurrency import run_in_threadpool
 from fastapi.security import HTTPBasic, HTTPBasicCredentials
+from sqlalchemy import Engine
 from sqlmodel import Session, col, select
 
 from secureshare.audit import extract_client_ip, record_audit_event, to_audit_response
@@ -36,6 +38,10 @@ basic_security = HTTPBasic()
 
 def get_settings(request: Request) -> Settings:
     return request.app.state.settings
+
+
+def get_engine(request: Request) -> Engine:
+    return request.app.state.engine
 
 
 def get_session(request: Request):
@@ -95,24 +101,117 @@ def get_current_operator(
     return {"operator": operator}
 
 
-@router.get("/documents", response_model=list[UpstreamDocumentMetadata])
-async def list_upstream_documents(
-    request: Request,
-    operator: Annotated[str, Depends(require_operator)],
-    session: Annotated[Session, Depends(get_session)],
-    upstream: Annotated[UpstreamDocumentClient, Depends(get_upstream_client)],
-) -> list[UpstreamDocumentMetadata]:
-    try:
-        return await upstream.list_documents()
-    except UpstreamUnavailableError as exc:
+def _audit_upstream_error_sync(
+    engine: Engine,
+    *,
+    operator: str,
+    operation: str,
+    reason: str,
+    client_ip: str | None,
+    document_id: str | None = None,
+    channel: str | None = None,
+    recipient_email: str | None = None,
+) -> None:
+    with Session(engine) as session:
         record_audit_event(
             session,
             actor_type="OPERATOR",
             actor_id=operator,
             action="UPSTREAM_ERROR",
-            ip_address=extract_client_ip(request),
-            detail={"operation": "LIST_DOCUMENTS", "reason": "UPSTREAM_UNAVAILABLE"},
+            document_id=document_id,
+            channel=channel,
+            recipient_email=recipient_email,
+            ip_address=client_ip,
+            detail={"operation": operation, "reason": reason},
             commit=True,
+        )
+
+
+def _persist_share_sync(
+    engine: Engine,
+    *,
+    settings: Settings,
+    operator: str,
+    payload: CreateShareRequest,
+    doc_meta: UpstreamDocumentMetadata,
+    client_ip: str | None,
+) -> ShareCreatedResponse:
+    now = utc_now()
+    ttl_hours = payload.ttl_hours if payload.ttl_hours is not None else settings.share_ttl_hours
+    expires_at = now + timedelta(hours=ttl_hours)
+
+    raw_token = generate_capability_token()
+    token_hash = hash_capability_token(settings.token_pepper, raw_token)
+    share_url = f"{settings.public_base_url.rstrip('/')}/s/{raw_token}"
+
+    with Session(engine) as session:
+        share = Share(
+            document_id=doc_meta.id,
+            document_title=doc_meta.title,
+            document_filename=doc_meta.filename,
+            document_content_type=doc_meta.content_type,
+            document_sha256=doc_meta.sha256,
+            created_by=operator,
+            recipient_email=payload.recipient_email,
+            channel=payload.channel,
+            token_hash=token_hash,
+            created_at=now,
+            expires_at=expires_at,
+        )
+        session.add(share)
+        session.flush()
+
+        if payload.channel == "EMAIL":
+            queue_share_invitation_email(
+                session,
+                share_id=share.id,
+                recipient_email=share.recipient_email,
+                sender_email=operator,
+                document_title=share.document_title,
+                share_url=share_url,
+                expires_at=expires_at,
+            )
+
+        record_audit_event(
+            session,
+            actor_type="OPERATOR",
+            actor_id=operator,
+            action="DOCUMENT_SHARED",
+            document_id=share.document_id,
+            share_id=share.id,
+            channel=share.channel,
+            recipient_email=share.recipient_email,
+            ip_address=client_ip,
+            detail={
+                "document_sha256": share.document_sha256,
+                "expires_at": expires_at.isoformat(),
+                "ttl_hours": ttl_hours,
+            },
+            commit=True,
+        )
+        session.refresh(share)
+        summary = to_share_summary(share)
+
+    return ShareCreatedResponse(**summary.model_dump(), share_url=share_url)
+
+
+@router.get("/documents", response_model=list[UpstreamDocumentMetadata])
+async def list_upstream_documents(
+    request: Request,
+    operator: Annotated[str, Depends(require_operator)],
+    engine: Annotated[Engine, Depends(get_engine)],
+    upstream: Annotated[UpstreamDocumentClient, Depends(get_upstream_client)],
+) -> list[UpstreamDocumentMetadata]:
+    try:
+        return await upstream.list_documents()
+    except UpstreamUnavailableError as exc:
+        await run_in_threadpool(
+            _audit_upstream_error_sync,
+            engine,
+            operator=operator,
+            operation="LIST_DOCUMENTS",
+            reason="UPSTREAM_UNAVAILABLE",
+            client_ip=extract_client_ip(request),
         )
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
@@ -125,36 +224,35 @@ async def get_upstream_document(
     document_id: str,
     request: Request,
     operator: Annotated[str, Depends(require_operator)],
-    session: Annotated[Session, Depends(get_session)],
+    engine: Annotated[Engine, Depends(get_engine)],
     upstream: Annotated[UpstreamDocumentClient, Depends(get_upstream_client)],
 ) -> UpstreamDocumentMetadata:
+    client_ip = extract_client_ip(request)
     try:
         return await upstream.get_document_metadata(document_id)
     except UpstreamDocumentNotFoundError as exc:
-        record_audit_event(
-            session,
-            actor_type="OPERATOR",
-            actor_id=operator,
-            action="UPSTREAM_ERROR",
+        await run_in_threadpool(
+            _audit_upstream_error_sync,
+            engine,
+            operator=operator,
+            operation="GET_DOCUMENT",
+            reason="DOCUMENT_NOT_FOUND",
+            client_ip=client_ip,
             document_id=document_id,
-            ip_address=extract_client_ip(request),
-            detail={"operation": "GET_DOCUMENT", "reason": "DOCUMENT_NOT_FOUND"},
-            commit=True,
         )
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Document not found in upstream system",
         ) from exc
     except UpstreamUnavailableError as exc:
-        record_audit_event(
-            session,
-            actor_type="OPERATOR",
-            actor_id=operator,
-            action="UPSTREAM_ERROR",
+        await run_in_threadpool(
+            _audit_upstream_error_sync,
+            engine,
+            operator=operator,
+            operation="GET_DOCUMENT",
+            reason="UPSTREAM_UNAVAILABLE",
+            client_ip=client_ip,
             document_id=document_id,
-            ip_address=extract_client_ip(request),
-            detail={"operation": "GET_DOCUMENT", "reason": "UPSTREAM_UNAVAILABLE"},
-            commit=True,
         )
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
@@ -168,103 +266,54 @@ async def create_share(
     request: Request,
     operator: Annotated[str, Depends(require_operator)],
     settings: Annotated[Settings, Depends(get_settings)],
-    session: Annotated[Session, Depends(get_session)],
+    engine: Annotated[Engine, Depends(get_engine)],
     upstream: Annotated[UpstreamDocumentClient, Depends(get_upstream_client)],
 ) -> ShareCreatedResponse:
     client_ip = extract_client_ip(request)
     try:
         doc_meta = await upstream.get_document_metadata(payload.document_id)
     except UpstreamDocumentNotFoundError as exc:
-        record_audit_event(
-            session,
-            actor_type="OPERATOR",
-            actor_id=operator,
-            action="UPSTREAM_ERROR",
+        await run_in_threadpool(
+            _audit_upstream_error_sync,
+            engine,
+            operator=operator,
+            operation="CREATE_SHARE",
+            reason="DOCUMENT_NOT_FOUND",
+            client_ip=client_ip,
             document_id=payload.document_id,
             channel=payload.channel,
             recipient_email=payload.recipient_email,
-            ip_address=client_ip,
-            detail={"operation": "CREATE_SHARE", "reason": "DOCUMENT_NOT_FOUND"},
-            commit=True,
         )
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Document not found in upstream system",
         ) from exc
     except UpstreamUnavailableError as exc:
-        record_audit_event(
-            session,
-            actor_type="OPERATOR",
-            actor_id=operator,
-            action="UPSTREAM_ERROR",
+        await run_in_threadpool(
+            _audit_upstream_error_sync,
+            engine,
+            operator=operator,
+            operation="CREATE_SHARE",
+            reason="UPSTREAM_UNAVAILABLE",
+            client_ip=client_ip,
             document_id=payload.document_id,
             channel=payload.channel,
             recipient_email=payload.recipient_email,
-            ip_address=client_ip,
-            detail={"operation": "CREATE_SHARE", "reason": "UPSTREAM_UNAVAILABLE"},
-            commit=True,
         )
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
             detail="Upstream document system is temporarily unavailable",
         ) from exc
 
-    now = utc_now()
-    ttl_hours = payload.ttl_hours if payload.ttl_hours is not None else settings.share_ttl_hours
-    expires_at = now + timedelta(hours=ttl_hours)
-
-    raw_token = generate_capability_token()
-    token_hash = hash_capability_token(settings.token_pepper, raw_token)
-    share_url = f"{settings.public_base_url.rstrip('/')}/s/{raw_token}"
-
-    share = Share(
-        document_id=doc_meta.id,
-        document_title=doc_meta.title,
-        document_filename=doc_meta.filename,
-        document_content_type=doc_meta.content_type,
-        document_sha256=doc_meta.sha256,
-        created_by=operator,
-        recipient_email=payload.recipient_email,
-        channel=payload.channel,
-        token_hash=token_hash,
-        created_at=now,
-        expires_at=expires_at,
+    return await run_in_threadpool(
+        _persist_share_sync,
+        engine,
+        settings=settings,
+        operator=operator,
+        payload=payload,
+        doc_meta=doc_meta,
+        client_ip=client_ip,
     )
-    session.add(share)
-    session.flush()
-
-    if payload.channel == "EMAIL":
-        queue_share_invitation_email(
-            session,
-            share_id=share.id,
-            recipient_email=share.recipient_email,
-            sender_email=operator,
-            document_title=share.document_title,
-            share_url=share_url,
-            expires_at=expires_at,
-        )
-
-    record_audit_event(
-        session,
-        actor_type="OPERATOR",
-        actor_id=operator,
-        action="DOCUMENT_SHARED",
-        document_id=share.document_id,
-        share_id=share.id,
-        channel=share.channel,
-        recipient_email=share.recipient_email,
-        ip_address=client_ip,
-        detail={
-            "document_sha256": share.document_sha256,
-            "expires_at": expires_at.isoformat(),
-            "ttl_hours": ttl_hours,
-        },
-        commit=True,
-    )
-    session.refresh(share)
-
-    summary = to_share_summary(share)
-    return ShareCreatedResponse(**summary.model_dump(), share_url=share_url)
 
 
 @router.get("/shares", response_model=list[ShareSummaryResponse])
