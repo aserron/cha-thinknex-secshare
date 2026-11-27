@@ -118,6 +118,10 @@ Documentadas en detalle en [`docs/adr/`](adr/README.md):
 
 ## 6. Limitaciones Actuales del Prototipo y Trabajo Pendiente
 
+El análisis exhaustivo de vectores de abuso conocidos (*spoofing* de `X-Forwarded-For`, exposición de *Mock Email*, *OTP flooding*, alcance de triggers SQLite) y notas específicas de compatibilidad sobre Windows 11 y binarios nativos se encuentran dedicados en:
+- [`docs/08-limitaciones-y-vectores-seguridad.md`](08-limitaciones-y-vectores-seguridad.md)
+- [`docs/09-notas-entorno-win11-y-binarios.md`](09-notas-entorno-win11-y-binarios.md)
+
 | Área | Limitación actual en el prototipo | Evolución prevista para producción |
 | :--- | :--- | :--- |
 | **Identidad de operadores** | Cuentas estáticas cargadas desde variable de entorno con `HTTPBasic`. | Integración con proveedor OIDC/SSO corporativo de ThinkNex y control de acceso basado en roles (operador vs. auditor). |

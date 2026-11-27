@@ -17,6 +17,9 @@ Todos los entregables solicitados en la prueba técnica están organizados para 
 | **4. Prototipo Ejecutable** | [`src/secureshare/`](src/secureshare/), [`tests/`](tests/) y [`scripts/demo.py`](scripts/demo.py) | Servicio principal (`secureshare-api`), sistema origen simulado (`mock-upstream-dms`), interfaz HTML mínima (`/` y `/s/{token}`) y pruebas automatizadas. |
 | **5. Documentación** | [`docs/05-documentacion-operativa.md`](docs/05-documentacion-operativa.md) y [`docs/dev/plan-implementacion.md`](docs/dev/plan-implementacion.md) | Instrucciones de ejecución con Docker y `uv`, credenciales ficticias de prueba, decisiones tomadas, limitaciones y hoja de ruta a producción. |
 | **Manual de Usuario (Pruebas Manuales)** | [`docs/06-manual-usuario-pruebas-manuales.md`](docs/06-manual-usuario-pruebas-manuales.md) | Guía paso a paso para probar manualmente cada funcionalidad (`UC-01` a `UC-14`), flujo a dos clientes, OTP, revocación, filtros y fallos. |
+| **Matriz de Cumplimiento** | [`docs/07-matriz-cumplimiento.md`](docs/07-matriz-cumplimiento.md) | Verificación punto por punto del enunciado (`§1` a `§4`) y trazabilidad `UC-01..14` hacia código y tests. |
+| **Limitaciones y Vectores de Seguridad** | [`docs/08-limitaciones-y-vectores-seguridad.md`](docs/08-limitaciones-y-vectores-seguridad.md) | Análisis de defectos de seguridad aceptados en el prototipo (*spoofing*, *OTP flooding*, `ENABLE_DEV_OUTBOX`, SQLite) y remediación productiva. |
+| **Notas Técnicas Windows 11 y SQLite** | [`docs/09-notas-entorno-win11-y-binarios.md`](docs/09-notas-entorno-win11-y-binarios.md) | Detalle del bloqueo Smart App Control sobre Cython `.pyd`, acceso a binarios firmados de SQLite y liberación de descriptores `WinError 32`. |
 
 ---
 
@@ -68,6 +71,9 @@ uv run python scripts/demo.py
 │   ├── 04-modelo-datos.md                      # Entregable 3: Modelo relacional y triggers inmutables
 │   ├── 05-documentacion-operativa.md           # Entregable 5: Ejecución, limitaciones y pendientes
 │   ├── 06-manual-usuario-pruebas-manuales.md   # Manual paso a paso de pruebas manuales por función
+│   ├── 07-matriz-cumplimiento.md               # Matriz dedicada de cumplimiento del enunciado y casos de uso
+│   ├── 08-limitaciones-y-vectores-seguridad.md # Supuestos de frontera, spoofing, abusos conocidos y mitigación
+│   ├── 09-notas-entorno-win11-y-binarios.md    # Compatibilidad Windows 11 Smart App Control y binarios SQLite
 │   ├── adr/                                    # Decisiones de arquitectura (ADR-001 a ADR-005)
 │   └── dev/plan-implementacion.md              # Plan de implementación por etapas e hitos Git
 ├── seed_docs/                                  # Documentos iniciales de dominio público y prueba (DOC-001..007)
