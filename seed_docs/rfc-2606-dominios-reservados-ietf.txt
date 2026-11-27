@@ -1,0 +1,42 @@
+Network Working Group                                        D. Eastlake
+Request for Comments: 2606                                     A. Panitz
+BCP: 32                                                        June 1999
+Category: Best Current Practice
+License: Open Standard Documentation Excerpt (IETF RFC 2606)
+
+                    Reserved Top Level DNS Names
+
+1. Summary
+
+To reduce the likelihood of conflict and confusion, a few top level
+domain names are reserved for use in private testing, as examples in
+documentation, and the like. In addition, a few second level domain
+names reserved for use as examples are documented.
+
+2. TLDs for Testing & Documentation Examples
+
+There is a need for top level domain (TLD) names that can be used for
+creating names which, without fear of conflicts with current or future
+actual TLD names in the global DNS, can be used for private testing of
+existing DNS related code, examples in documentation, DNS related
+experimentation, invalid DNS names, or other similar uses.
+
+For this reason, the following four TLD names are reserved:
+
+   .test      - Recommended for use in testing of current or new DNS
+                related code and application sandboxes.
+   .example   - Recommended for use in documentation or as examples.
+   .invalid   - Intended for use in online construction of domain names
+                that are sure to be invalid.
+   .localhost - Traditionally used in host DNS implementations as an
+                alias pointing to the loopback IP address.
+
+3. Reserved Example Second Level Domain Names
+
+The Internet Assigned Numbers Authority (IANA) also currently has the
+following second level domain names reserved which can be used as
+examples:
+
+   example.com
+   example.net
+   example.org

@@ -29,7 +29,7 @@ flowchart LR
     end
 
     DB[("SQLite (WAL)\nshares | simulated_emails\naudit_events (Triggers)")]
-    Seed[("seed_docs/\nDOC-001..DOC-003")]
+    Seed[("seed_docs/\nDOC-001..DOC-007")]
 
     Op --> Auth
     Rec --> Routers

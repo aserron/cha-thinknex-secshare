@@ -16,5 +16,29 @@
     "title": "Matriz de Controles Operativos de Proveedores",
     "filename": "matriz-controles-proveedores.csv",
     "content_type": "text/csv; charset=utf-8"
+  },
+  {
+    "id": "DOC-004",
+    "title": "Don Quijote de la Mancha - Parte I, Cap. I (Cervantes, 1605 - Dominio Publico)",
+    "filename": "don-quijote-cap1-cervantes-1605.txt",
+    "content_type": "text/plain; charset=utf-8"
+  },
+  {
+    "id": "DOC-005",
+    "title": "Declaracion Universal de los Derechos Humanos Art. 1-10 (ONU, 1948 - Dominio Publico)",
+    "filename": "declaracion-universal-ddhh-onu-1948.md",
+    "content_type": "text/markdown; charset=utf-8"
+  },
+  {
+    "id": "DOC-006",
+    "title": "IETF RFC 2606 - Dominios DNS Reservados (.test, .example)",
+    "filename": "rfc-2606-dominios-reservados-ietf.txt",
+    "content_type": "text/plain; charset=utf-8"
+  },
+  {
+    "id": "DOC-007",
+    "title": "Referencia Abierta de Codigos de Estado HTTP (IANA / RFC 9110)",
+    "filename": "codigos-estado-http-rfc9110.json",
+    "content_type": "application/json; charset=utf-8"
   }
 ]

@@ -42,13 +42,21 @@ def test_uc01_list_and_get_upstream_documents_and_require_auth(
     catalog_resp = client.get("/api/v1/documents", auth=ana_auth)
     assert catalog_resp.status_code == 200
     docs = catalog_resp.json()
-    assert [d["id"] for d in docs] == ["DOC-001", "DOC-002", "DOC-003"]
+    assert [d["id"] for d in docs] == [
+        "DOC-001",
+        "DOC-002",
+        "DOC-003",
+        "DOC-004",
+        "DOC-005",
+        "DOC-006",
+        "DOC-007",
+    ]
 
-    single_resp = client.get("/api/v1/documents/DOC-001", auth=ana_auth)
+    single_resp = client.get("/api/v1/documents/DOC-004", auth=ana_auth)
     assert single_resp.status_code == 200
     doc = single_resp.json()
-    assert doc["id"] == "DOC-001"
-    assert doc["filename"] == "guia-seguridad-intercambio.md"
+    assert doc["id"] == "DOC-004"
+    assert doc["filename"] == "don-quijote-cap1-cervantes-1605.txt"
     assert len(doc["sha256"]) == 64
 
 

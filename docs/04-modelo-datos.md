@@ -90,7 +90,7 @@ Almacena los correos salientes simulados para reemplazar un proveedor SMTP real 
 
 El contenedor `mock-upstream-dms` mantiene su propio catálogo independiente en disco (sin compartir base de datos con `secureshare-api`), exponiendo por REST:
 
-- `id`: identificador único (`DOC-001`, `DOC-002`, `DOC-003`).
+- `id`: identificador único (`DOC-001` a `DOC-007`).
 - `title`: nombre descriptivo del documento.
 - `filename`: nombre de archivo relativo dentro de `seed_docs/`.
 - `content_type`: tipo MIME del documento.

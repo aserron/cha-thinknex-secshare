@@ -20,7 +20,7 @@ La contraparte de ThinkNex indicó que los documentos provienen de un "sistema e
 ## Decisión
 
 1. Definir un contrato REST mínimo y explícito en `mock-upstream-dms` autenticado mediante cabecera `X-Upstream-Api-Key`:
-   - `GET /documents`: lista el catálogo semilla disponible (`DOC-001` a `DOC-003`).
+   - `GET /documents`: lista el catálogo semilla disponible (`DOC-001` a `DOC-007`).
    - `GET /documents/{document_id}`: entrega metadatos (`id`, `title`, `filename`, `content_type`, `size_bytes`, `sha256`).
    - `GET /documents/{document_id}/content`: transmite el contenido binario del documento.
 2. Al crear un share (`UC-02`), `secureshare-api` consulta únicamente los metadatos por `document_id` para verificar existencia y registrar el `sha256` del documento compartido.

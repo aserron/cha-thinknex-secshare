@@ -84,7 +84,7 @@ Definidas exclusivamente en `.env.example` y `docker-compose.yml` para evaluaci�
 
 1. Abrir `http://localhost:8000/`.
 2. Seleccionar una de las cuentas operadoras precargadas para entorno local (o escribir usuario/clave) y pulsar **Cargar catálogo**.
-3. Elegir un documento (`DOC-001`, `DOC-002` o `DOC-003`), ingresar un correo destinatario (externo como `cliente@empresa.cl` o interno como `carlos.silva@thinknex.test`), seleccionar `EMAIL` o `SECURE_LINK` y pulsar **Crear enlace seguro (48h)**.
+3. Elegir un documento del catálogo precargado (`DOC-001` a `DOC-007`, incluyendo textos de dominio público en `.txt`, `.md`, `.csv` y `.json`), ingresar un correo destinatario (externo como `cliente@empresa.cl` o interno como `carlos.silva@thinknex.test`), seleccionar `EMAIL` o `SECURE_LINK` y pulsar **Crear enlace seguro (48h)**.
 4. Abrir la URL `/s/{token}` generada (desde el cuadro de resultado o desde el correo de invitación visible en la sección **Bandeja Mock Email**).
 5. En la vista del destinatario (`/s/{token}`), pulsar **Solicitar código OTP**, copiar el código de 6 dígitos que aparece en **Bandeja Mock Email**, ingresarlo en el campo de verificación y pulsar **Verificar OTP**.
 6. Pulsar **Descargar documento** y comprobar en la tabla de **Historial de Auditoría** los eventos `DOCUMENT_SHARED`, `OTP_SENT`, `OTP_VERIFIED` y `DOCUMENT_ACCESSED` con su autor, fecha UTC y medio empleado.

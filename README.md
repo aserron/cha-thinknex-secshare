@@ -68,7 +68,7 @@ uv run python scripts/demo.py
 │   ├── 05-documentacion-operativa.md           # Entregable 5: Ejecución, limitaciones y pendientes
 │   ├── adr/                                    # Decisiones de arquitectura (ADR-001 a ADR-005)
 │   └── dev/plan-implementacion.md              # Plan de implementación por etapas e hitos Git
-├── seed_docs/                                  # Documentos iniciales de libre distribución (DOC-001..003)
+├── seed_docs/                                  # Documentos iniciales de dominio público y prueba (DOC-001..007)
 ├── scripts/
 │   └── demo.py                                 # Recorrido CLI automatizado de extremo a extremo
 ├── src/secureshare/

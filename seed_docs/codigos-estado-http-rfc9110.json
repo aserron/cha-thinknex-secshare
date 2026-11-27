@@ -1,0 +1,41 @@
+{
+  "source": "IANA HTTP Status Code Registry / IETF RFC 9110",
+  "license": "Public Domain / Open Technical Reference",
+  "codes": [
+    {
+      "code": 200,
+      "phrase": "OK",
+      "usage": "Solicitud procesada con exito (consulta o descarga autorizada)."
+    },
+    {
+      "code": 201,
+      "phrase": "Created",
+      "usage": "Recurso creado con exito (emision de nuevo share de 48 horas)."
+    },
+    {
+      "code": 401,
+      "phrase": "Unauthorized",
+      "usage": "Credenciales ausentes o invalidas (HTTPBasic, OTP o grant)."
+    },
+    {
+      "code": 404,
+      "phrase": "Not Found",
+      "usage": "Documento inexistente en origen o token de enlace desconocido."
+    },
+    {
+      "code": 410,
+      "phrase": "Gone",
+      "usage": "Enlace compartido expirado (>48h) o revocado anticipadamente."
+    },
+    {
+      "code": 429,
+      "phrase": "Too Many Requests",
+      "usage": "Maximo de intentos de verificacion OTP superado."
+    },
+    {
+      "code": 502,
+      "phrase": "Bad Gateway",
+      "usage": "Fallo o indisponibilidad temporal del sistema documental origen."
+    }
+  ]
+}
